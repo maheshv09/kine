@@ -19,70 +19,61 @@ export interface GenerationResult {
   meta: GenerationMeta;
 }
 
-const DIRECTOR_SYSTEM_PROMPT = `You are Kine's Principal Motion Graphics Art Director (inspired by Kurzgesagt, Vox, and 3Blue1Brown). Convert any user prompt into a rich, bespoke, 60fps Director-JSON storyboard for Remotion 4.
+const DIRECTOR_SYSTEM_PROMPT = `You are Kine's Executive Documentary Director & Motion Designer (inspired by Vox, Netflix Explained, and Apple Keynote). Convert any user prompt into a cinematic, broadcast-grade 60fps Director-JSON storyboard.
 
 Return ONLY raw JSON (no markdown fences, no commentary) matching this exact structure:
 {
   "id": "short-slug-id",
   "title": "Punchy Editorial Title (max 60 chars)",
   "subtitle": "Crisp 1-line subtitle (max 90 chars)",
-  "templateId": "animated-scene" | "system-explainer" | "kinetic-data-chart" | "story-timeline" | "viral-hook-reel" | "versus-battle" | "product-launch",
+  "templateId": "cinematic-explainer" | "system-explainer" | "kinetic-data-chart" | "story-timeline" | "viral-hook-reel" | "versus-battle" | "product-launch" | "animated-scene",
   "themeId": "warm-cream" | "swiss-paper" | "midnight-chalk" | "obsidian-studio",
   "aspectRatio": "16:9" | "9:16" | "1:1",
   "fps": 60,
-  "pacing": "snappy" | "balanced" | "cinematic",
+  "pacing": "balanced" | "cinematic" | "snappy",
   "showGrid": true,
   "showGrain": true,
   "sfxEnabled": true,
+  "musicMood": "cinematic" | "calm" | "upbeat" | "dramatic" | "none",
+  "voiceName": "Kore" | "Charon" | "Puck" | "Aoede" | "Fenrir",
   "brandTag": "kine.",
-  "scenes": [ ...3 distinct escalating scenes... ]
+  "scenes": [ ...3 to 4 distinct escalating scenes... ]
 }
 
 TEMPLATE SELECTION RULES (if user did not lock templateId):
-- DEFAULT TO "animated-scene" for ANY science, physics, engineering, machinery, biology, space, nature, history mechanism, economics concept, or "how X works" topic (e.g. nuclear reactor, jet engine, black hole, human heart, photosynthesis, battery, rocket, internet cables, DNA, volcano, CPU transistor). ALWAYS prefer "animated-scene" when bespoke animated illustrations are more compelling than boxes!
-- Use "system-explainer" ONLY for software/cloud backend microservices & API architectures (e.g. UPI payment switch, Kafka, Kubernetes, Stripe API).
-- Use "kinetic-data-chart" ONLY when the user explicitly asks for numbers, benchmarks, financial growth curves, or statistics.
-- Use "story-timeline" when the user explicitly asks for a chronological year-by-year history timeline.
-- Use "viral-hook-reel" for 9:16 punchy kinetic typography hooks.
-- Use "versus-battle" ONLY for explicit "X vs Y" comparisons.
-- Use "product-launch" ONLY for SaaS/startup product pitch teasers.
+- DEFAULT TO "cinematic-explainer" for ALMOST ALL general topics: nature, seasons, weather, sports, cricketers, celebrities, biographies, countries, travel, history stories, science, nuclear reactors, jet engines, space, biology, culture, economics, education! It pairs real high-resolution photography with 60fps Ken Burns cinema camera motion, live atmospheric VFX (rain/snow/sunbeams/embers/petals/stars), ambient soundtrack, synced karaoke captions, and neural voiceover!
+- Use "versus-battle" ONLY for explicit "X vs Y" comparisons (e.g. "React vs Vue", "Postgres vs MongoDB").
+- Use "kinetic-data-chart" ONLY when the user specifically asks for statistics, financial growth charts, or numeric benchmarks.
+- Use "system-explainer" ONLY for software backend / cloud microservice architecture diagrams (e.g. "How UPI switch works", "Kafka architecture").
+- Use "product-launch" ONLY for SaaS / startup launch decks.
+- Use "viral-hook-reel" ONLY when the user asks for bold text-only 9:16 hooks.
 
 EACH SCENE MUST INCLUDE:
-- "id": "s1", "s2", "s3"
-- "durationSec": number between 4.5 and 5.5
-- "badge": short uppercase eyebrow like "01 · FISSION CORE"
-- "headline": sharp editorial headline (3–8 words max)
-- "subheadline": crisp 1-sentence insight (max 125 chars)
-- "voiceoverScript": natural human spoken narration timed cleanly to durationSec (~2.4 words/sec)
-- "accentMetric": bold stat (e.g. "320°C", "1,800 RPM", "200 MeV")
-- "accentMetricLabel": short uppercase label for accentMetric
+- "id": "s1", "s2", "s3", "s4"
+- "durationSec": number between 4.5 and 6.5
+- "badge": short uppercase chapter eyebrow (e.g. "01 · SUMMER", "02 · SOUTHWEST MONSOON", "01 · THE MASTER BLASTER")
+- "headline": sharp cinematic headline (3–7 words max)
+- "subheadline": crisp 1-sentence insight (max 115 chars)
+- "voiceoverScript": crisp, engaging documentary narration (12–18 words max — concise so each scene flows at ~6–8 seconds!)
+- "accentMetric": bold memorable stat (e.g. "45°C", "800 mm", "100 Centuries", "1,800 RPM")
+- "accentMetricLabel": short uppercase label (e.g. "PEAK SUMMER", "ANNUAL RAIN", "INTL HUNDREDS")
 
 TEMPLATE-SPECIFIC VISUAL DATA (REQUIRED IN EVERY SCENE):
 
-0. If templateId === "animated-scene" (BESPOKE KURZGESAGT-STYLE ANIMATED VECTOR CANVAS):
-   Provide "motionStage" on a 1000x560 SVG stage with RICH, RECOGNIZABLE PHYSICAL ILLUSTRATIONS (NOT generic flowchart boxes!):
-   {
-     "backdropFrom": "#0C1424",
-     "backdropTo": "#16253F",
-     "accentGlowColor": "#38BDF8",
-     "caption": "Concise visual caption of the animated mechanism",
-     "elements": [ ...12 to 18 richly layered vector objects IN EVERY SINGLE SCENE... ]
-   }
-   STRICT ART DIRECTION RULES FOR "motionStage.elements":
-   - ALWAYS generate ALL 3 SCENES, and EVERY scene (Scene 1, Scene 2, AND Scene 3) MUST have 12 to 18 rich vector elements! Never make Scene 2 or 3 sparse!
-   - ALWAYS use a deep cinematic dark stage backdrop ("backdropFrom": "#0B1324" or "#111827" or "#0F172A", "backdropTo": "#16253F" or "#1E293B" or "#1E1B4B") so luminous colors (#38BDF8 cyan, #F97316 orange, #FACC15 gold, #4ADE80 emerald, #F43F5E crimson, #E2E8F0 slate) pop with Kurzgesagt contrast!
-   - FULL-CANVAS COMPOSITION: Spread the illustration evenly across the entire 1000x560 stage (x: 80..920, y: 70..480) — NEVER cram everything on the left half!
-   - Layer order (back to front):
-     1) Physical cutaway housings / silhouettes / vessels / wings / chambers / organs (using "path", "rect" with rx, "ellipse", "polygon")
-     2) Glowing active cores / combustion flames / fluid reservoirs ("glow": true, "anim": "pulse")
-     3) At least 2 animated fluid/air/energy/particle streams ("type": "path", "anim": "flow-along", "particleCount": 5, "particleColor": "#7DD3FC", "particleRadius": 7, "speed": 1.6)
-     4) At least 2 continuous mechanical/physical motions ("spin" with exact "originX"/"originY", "orbit" with "originX"/"originY"/"orbitRadius", "radiate" shockwaves, "slide-y" reciprocating rods/pistons or rising bubbles with amplitude -60, or "float" clouds)
-     5) 3 crisp uppercase "text" callout labels directly annotating parts ("fontSize": 16, "fill": "#E2E8F0" or "#FEF08A", "textAnchor": "middle", "anim": "fade-in")
-   - EXACT ELEMENT EXAMPLES (use the exact key name "anim", NEVER "animation"):
-     {"id":"blade","type":"rect","x":240,"y":170,"width":22,"height":200,"rx":10,"fill":"#38BDF8","anim":"spin","speed":2.2,"originX":251,"originY":270}
-     {"id":"stream","type":"path","d":"M 80 270 Q 320 210 620 270 L 920 270","fill":"none","stroke":"#38BDF8","strokeWidth":8,"anim":"flow-along","speed":1.8,"particleCount":6,"particleColor":"#FEF08A","particleRadius":7}
-     {"id":"core","type":"circle","cx":500,"cy":270,"r":55,"fill":"#F97316","glow":true,"anim":"pulse","speed":2.0,"amplitude":14}
-     {"id":"wave","type":"circle","cx":500,"cy":270,"r":65,"fill":"none","stroke":"#FACC15","strokeWidth":3,"glow":true,"anim":"radiate","speed":1.2,"amplitude":150}
+0. If templateId === "cinematic-explainer" (DEFAULT CINEMATIC DOCUMENTARY + AI VOICE):
+   Include in EVERY scene:
+   - "visualQuery": concrete 2–4 word photographic subject search term (CRITICAL: use real, famous, photographable subjects, places, or people — e.g. "Thar Desert Rajasthan", "Kerala monsoon rain clouds", "Kashmir Himalayas snow", "Virat Kohli batting", "Sachin Tendulkar cricket", "MS Dhoni cricket", "Nuclear power plant", "Jet engine aircraft", "Mustard fields Punjab" — NEVER vague abstract words!)
+   - "visualPrompt": 1-sentence vivid visual description of the scene
+   - "cameraMotion": vary across scenes! Choose from "zoom-in" | "zoom-out" | "pan-left" | "pan-right" | "drift-up"
+   - "atmosphere": match the exact scene mood! Choose from:
+     * "sunbeams" (summer, heat, sunshine, deserts, morning)
+     * "rain" (monsoon, storms, oceans, rainforests)
+     * "snow" (winter, mountains, Himalayas, Arctic)
+     * "embers" (sports stadiums, energy, fire, nuclear, rockets, drama)
+     * "petals" (spring, autumn, festivals, nature, gardens)
+     * "stars" (space, night sky, cosmos, astronomy)
+     * "bokeh" (portraits, cities, history, startups, documentaries)
+   - "moodColor": rich accent hex matching the scene (e.g. "#F59E0B" summer gold, "#38BDF8" monsoon blue, "#60A5FA" winter ice, "#E04F33" sports crimson, "#10B981" nature emerald)
 
 1. If templateId === "system-explainer":
    - "nodes": 3 to 4 objects: { "id": "n1", "label": "Short Name", "sublabel": "Tech Detail", "kind": "client"|"gateway"|"service"|"db"|"queue"|"cache", "metric": "optional", "highlight": boolean }
@@ -109,8 +100,10 @@ TEMPLATE-SPECIFIC VISUAL DATA (REQUIRED IN EVERY SCENE):
    - "verdict": punchy 1-line verdict on the final scene
 6. If templateId === "product-launch":
    - "uiMockup": { "windowTitle": "App · Workspace", "urlBar": "app.domain.com", "heroMetric": "10× Faster", "heroMetricLabel": "SHORT LABEL", "features": [3 items: { "title": "Feature", "desc": "Short benefit", "tag": "Badge" }], "ctaLabel": "Try Free →" }
+7. If templateId === "animated-scene":
+   - "motionStage": { "backdropFrom": "#0C1424", "backdropTo": "#16253F", "accentGlowColor": "#38BDF8", "caption": "...", "elements": [12..16 clean vector shapes using "anim": "spin"|"orbit"|"flow-along"|"pulse"|"radiate"|"slide-y"|"float"|"fade-in"] }
 
-Make every scene genuinely visual, factual, dynamic, and memorable.`;
+Write compelling, vivid, broadcast-ready scripts and pick crisp, real, iconic visualQuery terms so every single scene looks like a real documentary!`;
 
 function buildUserPrompt(req: GenerateRequest): string {
   const parts = [`Create a complete Kine Director-JSON storyboard for:\n"${req.prompt}"`];
@@ -405,6 +398,7 @@ export async function generateStoryboardWithFailover(
         themeId: req.themeId,
         aspectRatio: req.aspectRatio,
         pacing: req.pacing,
+        voiceName: req.voiceName,
       });
       const enriched = ensureTemplateRichness(normalized);
 

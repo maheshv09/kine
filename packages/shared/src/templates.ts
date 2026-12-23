@@ -10,6 +10,15 @@ export interface TemplateDefinition {
 }
 
 export const TEMPLATE_DEFINITIONS: Record<TemplateId, TemplateDefinition> = {
+  'cinematic-explainer': {
+    id: 'cinematic-explainer',
+    name: 'Cinematic AI Documentary',
+    styleReference: 'Vox / Netflix Visual Story + AI Voice',
+    description:
+      'High-resolution curated & AI-generated scenes with 60fps Ken Burns camera motion, live rain/snow/sunbeam/ember VFX, ambient music, synced karaoke subtitles, and real neural voiceover.',
+    bestFor: 'Any topic—nature, sports, history, biographies, travel, science & explainers',
+    defaultAspectRatio: '16:9',
+  },
   'animated-scene': {
     id: 'animated-scene',
     name: 'Generative Motion Canvas',
@@ -155,6 +164,22 @@ export function createDefaultScene(templateId: TemplateId, index: number): KineS
   const badge = `0${index + 1}`;
 
   switch (templateId) {
+    case 'cinematic-explainer':
+      return {
+        id,
+        durationSec: 5.5,
+        badge,
+        headline: 'Cinematic Visual Story',
+        subheadline: 'Smooth 60fps camera motion, live atmospheric particles, and synced AI narration.',
+        voiceoverScript:
+          'Every scene combines high-resolution imagery, silky camera motion, atmospheric effects, and crisp neural narration.',
+        accentMetric: '60 FPS',
+        accentMetricLabel: 'CINEMA ENGINE',
+        visualQuery: 'Himalayas sunrise mountains',
+        cameraMotion: 'zoom-in',
+        atmosphere: 'sunbeams',
+        moodColor: '#F59E0B',
+      };
     case 'animated-scene':
       return {
         id,

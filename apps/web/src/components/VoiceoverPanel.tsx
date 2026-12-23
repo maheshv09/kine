@@ -1,6 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Mic, Square, Trash2, Upload, Volume2, VolumeX } from 'lucide-react';
-import { formatTimecode, getSceneTimings, type KineStoryboard } from '@kine/shared';
+import { Loader2, Mic, Music, Sparkles, Square, Trash2, Upload, Volume2, VolumeX } from 'lucide-react';
+import {
+  formatTimecode,
+  getSceneTimings,
+  type KineStoryboard,
+  type MusicMood,
+  type VoiceName,
+} from '@kine/shared';
+import { synthesizeSceneVoiceApi } from '../lib/api';
 
 interface VoiceoverPanelProps {
   storyboard: KineStoryboard;
@@ -22,6 +29,30 @@ export const VoiceoverPanel: React.FC<VoiceoverPanelProps> = ({
   const [recording, setRecording] = useState(false);
   const [recordSec, setRecordSec] = useState(0);
   const [micError, setMicError] = useState<string | null>(null);
+  const [synthesizingIdx, setSynthesizingIdx] = useState<number | null>(null);
+  const [ttsError, setTtsError] = useState<string | null>(null);
+
+  const handleSynthesizeSceneVoice = async (sceneIdx: number, script: string) => {
+    if (!script.trim()) return;
+    setSynthesizingIdx(sceneIdx);
+    setTtsError(null);
+    try {
+      const res = await synthesizeSceneVoiceApi(script, storyboard.voiceName || 'Kore');
+      const syncedDuration = Math.max(4.0, Math.min(14.5, Number((res.durationSec + 0.65).toFixed(1))));
+      onUpdateStoryboard((prev) => ({
+        ...prev,
+        scenes: prev.scenes.map((sc, i) =>
+          i === sceneIdx
+            ? { ...sc, voiceoverAudioUrl: res.audioUrl, durationSec: syncedDuration }
+            : sc
+        ),
+      }));
+    } catch (err) {
+      setTtsError(err instanceof Error ? err.message : 'AI voice synthesis failed');
+    } finally {
+      setSynthesizingIdx(null);
+    }
+  };
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
@@ -102,6 +133,65 @@ export const VoiceoverPanel: React.FC<VoiceoverPanelProps> = ({
 
   return (
     <div className="space-y-5">
+      {/* Ambient Documentary Soundtrack & AI Voice Selector */}
+      <div className="space-y-3 rounded-2xl border border-[#E6E1D8] bg-white p-3.5">
+        <div className="flex items-center gap-2 text-xs font-semibold text-[#111113]">
+          <Music className="h-4 w-4 text-[#E04F33]" />
+          <span>Soundtrack & AI Narrator Voice</span>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2">
+          <div>
+            <label className="font-mono-code block text-[10px] uppercase text-[#635F59]">
+              Ambient Music
+            </label>
+            <select
+              value={storyboard.musicMood || 'cinematic'}
+              onChange={(e) =>
+                onUpdateStoryboard((prev) => ({
+                  ...prev,
+                  musicMood: e.target.value as MusicMood,
+                }))
+              }
+              className="mt-1 w-full rounded-xl border border-[#E6E1D8] bg-[#FAF8F4] px-2.5 py-1.5 text-xs font-medium outline-none focus:border-[#111113]"
+            >
+              <option value="cinematic">Cinematic Pad</option>
+              <option value="calm">Calm Editorial</option>
+              <option value="upbeat">Upbeat Pulse</option>
+              <option value="dramatic">Dramatic Score</option>
+              <option value="none">Muted (Off)</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="font-mono-code block text-[10px] uppercase text-[#635F59]">
+              AI Voice Style
+            </label>
+            <select
+              value={storyboard.voiceName || 'Kore'}
+              onChange={(e) =>
+                onUpdateStoryboard((prev) => ({
+                  ...prev,
+                  voiceName: e.target.value as VoiceName,
+                }))
+              }
+              className="mt-1 w-full rounded-xl border border-[#E6E1D8] bg-[#FAF8F4] px-2.5 py-1.5 text-xs font-medium outline-none focus:border-[#111113]"
+            >
+              <option value="Kore">Kore (Warm Studio)</option>
+              <option value="Charon">Charon (Deep Doc)</option>
+              <option value="Puck">Puck (Energetic)</option>
+              <option value="Aoede">Aoede (Smooth)</option>
+              <option value="Fenrir">Fenrir (Bold)</option>
+            </select>
+          </div>
+        </div>
+        {ttsError && (
+          <p className="rounded-lg bg-[#FDECE8] px-2.5 py-1.5 text-[11px] text-[#E04F33]">
+            {ttsError}
+          </p>
+        )}
+      </div>
+
       {/* Synthesized Micro-SFX Toggle */}
       <div className="rounded-2xl border border-[#E6E1D8] bg-white p-3.5">
         <div className="flex items-center justify-between gap-3">
@@ -235,9 +325,27 @@ export const VoiceoverPanel: React.FC<VoiceoverPanelProps> = ({
               >
                 {formatTimecode(t.startSec)} – {formatTimecode(t.endSec)}
               </button>
-              <span className="font-mono-code text-[10px] text-[#635F59]">
-                Scene {t.index + 1} · {t.scene.durationSec}s
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="font-mono-code text-[10px] text-[#635F59]">
+                  Scene {t.index + 1} · {t.scene.durationSec}s
+                </span>
+                <button
+                  type="button"
+                  disabled={synthesizingIdx === t.index || !t.scene.voiceoverScript?.trim()}
+                  onClick={() =>
+                    handleSynthesizeSceneVoice(t.index, t.scene.voiceoverScript || '')
+                  }
+                  className="inline-flex items-center gap-1 rounded-full bg-[#111113] px-2.5 py-0.5 text-[10px] font-medium text-[#FAF8F4] hover:bg-[#27272B] disabled:opacity-45"
+                  title="Generate Neural AI Voiceover for this scene"
+                >
+                  {synthesizingIdx === t.index ? (
+                    <Loader2 className="h-2.5 w-2.5 animate-spin" />
+                  ) : (
+                    <Sparkles className="h-2.5 w-2.5 text-[#FBBF24]" />
+                  )}
+                  {t.scene.voiceoverAudioUrl ? 'Re-voice AI' : 'AI Voice'}
+                </button>
+              </div>
             </div>
             <textarea
               rows={2}

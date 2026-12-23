@@ -5,6 +5,37 @@ export interface GenerationMeta {
   model: string;
   latencyMs: number;
   failoverUsed: boolean;
+  voiceGenerated?: boolean;
+  imagesResolved?: number;
+}
+
+export async function synthesizeSceneVoiceApi(
+  text: string,
+  voiceName: string
+): Promise<{ audioUrl: string; durationSec: number }> {
+  const res = await fetch('/api/media/tts', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text, voiceName }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'Voice synthesis failed');
+  return data as { audioUrl: string; durationSec: number };
+}
+
+export async function searchSceneImageApi(query: string): Promise<{
+  proxiedUrl: string;
+  imageFit: 'cover' | 'portrait-card';
+  attribution: string;
+}> {
+  const res = await fetch('/api/media/search-image', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ query }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'No image found');
+  return data as { proxiedUrl: string; imageFit: 'cover' | 'portrait-card'; attribution: string };
 }
 
 export interface GenerateResponse {

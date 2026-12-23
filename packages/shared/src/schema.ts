@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 export const TemplateIdSchema = z.enum([
+  'cinematic-explainer',
   'animated-scene',
   'system-explainer',
   'kinetic-data-chart',
@@ -10,6 +11,39 @@ export const TemplateIdSchema = z.enum([
   'product-launch',
 ]);
 export type TemplateId = z.infer<typeof TemplateIdSchema>;
+
+export const CameraMotionSchema = z.enum([
+  'zoom-in',
+  'zoom-out',
+  'pan-left',
+  'pan-right',
+  'drift-up',
+]);
+export type CameraMotion = z.infer<typeof CameraMotionSchema>;
+
+export const AtmosphereVfxSchema = z.enum([
+  'none',
+  'rain',
+  'sunbeams',
+  'snow',
+  'embers',
+  'petals',
+  'stars',
+  'bokeh',
+]);
+export type AtmosphereVfx = z.infer<typeof AtmosphereVfxSchema>;
+
+export const MusicMoodSchema = z.enum([
+  'cinematic',
+  'upbeat',
+  'calm',
+  'dramatic',
+  'none',
+]);
+export type MusicMood = z.infer<typeof MusicMoodSchema>;
+
+export const VoiceNameSchema = z.enum(['Kore', 'Charon', 'Puck', 'Aoede', 'Fenrir']);
+export type VoiceName = z.infer<typeof VoiceNameSchema>;
 
 export const ThemeIdSchema = z.enum([
   'warm-cream',
@@ -185,6 +219,17 @@ export const KineSceneSchema = z.object({
   callout: z.string().optional(),
   sourceLabel: z.string().optional(),
 
+  // cinematic-explainer (AI Visuals + Ken Burns Camera + Atmospheric VFX + Neural Voiceover)
+  visualQuery: z.string().optional(),
+  visualPrompt: z.string().optional(),
+  imageUrl: z.string().optional(),
+  imageFit: z.enum(['cover', 'portrait-card']).optional(),
+  imageAttribution: z.string().optional(),
+  cameraMotion: CameraMotionSchema.optional(),
+  atmosphere: AtmosphereVfxSchema.optional(),
+  moodColor: z.string().optional(),
+  voiceoverAudioUrl: z.string().optional(),
+
   // animated-scene (Generative Motion Canvas — bespoke animated illustrations)
   motionStage: MotionStageSchema.optional(),
 
@@ -231,6 +276,8 @@ export const KineStoryboardSchema = z.object({
   showGrid: z.boolean().default(true),
   showGrain: z.boolean().default(true),
   sfxEnabled: z.boolean().default(true),
+  musicMood: MusicMoodSchema.optional(),
+  voiceName: VoiceNameSchema.optional(),
   brandTag: z.string().optional().default('kine.'),
   scenes: z.array(KineSceneSchema).min(1).max(10),
 });
@@ -242,6 +289,8 @@ export const GenerateRequestSchema = z.object({
   themeId: ThemeIdSchema.optional(),
   aspectRatio: AspectRatioSchema.optional(),
   pacing: PacingSchema.optional(),
+  voiceName: VoiceNameSchema.optional(),
+  enableAiVoice: z.boolean().optional(),
 });
 export type GenerateRequest = z.infer<typeof GenerateRequestSchema>;
 
@@ -366,9 +415,14 @@ function sanitizeMotionStage(rawStage: unknown): MotionStage | undefined {
   };
 }
 
+const VALID_CAMERAS = new Set(['zoom-in', 'zoom-out', 'pan-left', 'pan-right', 'drift-up']);
+const VALID_ATMOSPHERES = new Set(['none', 'rain', 'sunbeams', 'snow', 'embers', 'petals', 'stars', 'bokeh']);
+
 export function normalizeStoryboard(
   raw: unknown,
-  fallbackOverrides?: Partial<Pick<KineStoryboard, 'templateId' | 'themeId' | 'aspectRatio' | 'pacing'>>
+  fallbackOverrides?: Partial<
+    Pick<KineStoryboard, 'templateId' | 'themeId' | 'aspectRatio' | 'pacing' | 'voiceName'>
+  >
 ): KineStoryboard {
   const input = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>;
   const rawScenes = Array.isArray(input.scenes) ? input.scenes : [];
@@ -377,11 +431,18 @@ export function normalizeStoryboard(
     const scene = (typeof s === 'object' && s !== null ? s : {}) as Record<string, unknown>;
     const durationNum = Number(scene.durationSec);
     const durationSec = Number.isFinite(durationNum)
-      ? Math.min(12, Math.max(2, Number(durationNum.toFixed(1))))
-      : 4;
+      ? Math.min(15, Math.max(2, Number(durationNum.toFixed(1))))
+      : 5;
+
+    const rawCam = typeof scene.cameraMotion === 'string' ? scene.cameraMotion.toLowerCase().trim() : '';
+    const cameraMotion = VALID_CAMERAS.has(rawCam) ? (rawCam as CameraMotion) : undefined;
+    const rawAtmo = typeof scene.atmosphere === 'string' ? scene.atmosphere.toLowerCase().trim() : '';
+    const atmosphere = VALID_ATMOSPHERES.has(rawAtmo) ? (rawAtmo as AtmosphereVfx) : undefined;
 
     return {
       ...scene,
+      cameraMotion,
+      atmosphere,
       motionStage: sanitizeMotionStage(scene.motionStage),
       id: typeof scene.id === 'string' && scene.id.trim() ? scene.id : `scene-${idx + 1}`,
       durationSec,
@@ -416,7 +477,7 @@ export function normalizeStoryboard(
       fallbackOverrides?.templateId ??
       (TemplateIdSchema.safeParse(input.templateId).success
         ? (input.templateId as TemplateId)
-        : 'animated-scene'),
+        : 'cinematic-explainer'),
     themeId:
       fallbackOverrides?.themeId ??
       (ThemeIdSchema.safeParse(input.themeId).success
@@ -436,6 +497,14 @@ export function normalizeStoryboard(
     showGrid: typeof input.showGrid === 'boolean' ? input.showGrid : true,
     showGrain: typeof input.showGrain === 'boolean' ? input.showGrain : true,
     sfxEnabled: typeof input.sfxEnabled === 'boolean' ? input.sfxEnabled : true,
+    musicMood: MusicMoodSchema.safeParse(input.musicMood).success
+      ? (input.musicMood as MusicMood)
+      : 'cinematic',
+    voiceName:
+      fallbackOverrides?.voiceName ??
+      (VoiceNameSchema.safeParse(input.voiceName).success
+        ? (input.voiceName as VoiceName)
+        : 'Kore'),
     brandTag:
       typeof input.brandTag === 'string' && input.brandTag.trim() ? input.brandTag : 'kine.',
     scenes:

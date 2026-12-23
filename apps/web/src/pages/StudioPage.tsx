@@ -159,6 +159,7 @@ export const StudioPage: React.FC = () => {
         themeId: storyboard.themeId,
         aspectRatio: storyboard.aspectRatio,
         pacing: storyboard.pacing,
+        voiceName: storyboard.voiceName,
       });
       setStoryboard(res.storyboard);
       setLastGenMeta(res.meta);
@@ -316,7 +317,8 @@ export const StudioPage: React.FC = () => {
               {lastGenMeta && (
                 <span className="font-mono-code text-[11px] text-[#15803D]">
                   ✓ {lastGenMeta.provider}/{lastGenMeta.model} · {(lastGenMeta.latencyMs / 1000).toFixed(1)}s
-                  {lastGenMeta.failoverUsed ? ' (failover)' : ''}
+                  {lastGenMeta.voiceGenerated ? ' · Neural Voice ✓' : ''}
+                  {lastGenMeta.imagesResolved ? ` · ${lastGenMeta.imagesResolved} HD Visuals` : ''}
                 </span>
               )}
               {genError && <span className="text-[#E04F33]">{genError}</span>}

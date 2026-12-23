@@ -8,6 +8,7 @@ import { cors } from 'hono/cors';
 import { loadConfig } from './config.js';
 import { createGenerateRouter } from './routes/generate.js';
 import { createHealthAndCatalogRouter } from './routes/health.js';
+import { createMediaRouter } from './routes/media.js';
 import { createPaymentsRouter } from './routes/payments.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -38,6 +39,7 @@ app.use('/api/generate', async (c, next) => {
 
 app.route('/api', createHealthAndCatalogRouter(config));
 app.route('/api/generate', createGenerateRouter(config));
+app.route('/api/media', createMediaRouter(config));
 app.route('/api/payments', createPaymentsRouter(config));
 
 // Serve built Vite SPA in production / Docker / Render / Cloud Run

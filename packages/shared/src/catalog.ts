@@ -2,6 +2,90 @@ import type { TemplateCatalogItem } from './schema.js';
 
 export const TEMPLATE_CATALOG: TemplateCatalogItem[] = [
   {
+    slug: 'the-four-seasons-of-india',
+    category: 'Science & How-It-Works',
+    featuredChip: 'Seasons of India',
+    seoTitle: 'The Four Seasons of India — Cinematic 60fps AI Documentary Video',
+    seoDescription:
+      'Full-bleed 60fps cinematic explainer showcasing India’s Summer, Southwest Monsoon, Post-Monsoon, and Himalayan Winter with live atmospheric VFX and ambient soundtrack.',
+    tags: ['India', 'Seasons', 'Monsoon', 'Documentary', 'Cinema'],
+    storyboard: {
+      id: 'tpl-seasons-india',
+      title: 'The Four Seasons of India',
+      subtitle: 'From scorching golden dunes to monsoon rains and Himalayan snow',
+      templateId: 'cinematic-explainer',
+      themeId: 'warm-cream',
+      aspectRatio: '16:9',
+      fps: 60,
+      pacing: 'cinematic',
+      showGrid: false,
+      showGrain: true,
+      sfxEnabled: true,
+      musicMood: 'cinematic',
+      voiceName: 'Kore',
+      brandTag: 'kine.',
+      scenes: [
+        {
+          id: 'ind-summer',
+          durationSec: 5.5,
+          badge: '01 · SUMMER (MAR – MAY)',
+          headline: 'Golden Heat Across the Plains',
+          subheadline:
+            'Intense solar heating builds a low-pressure thermal engine across Rajasthan and central India.',
+          voiceoverScript:
+            'From March to May, relentless sun heats the Indian plains, creating the low-pressure engine that pulls in the monsoon.',
+          accentMetric: '45°C',
+          accentMetricLabel: 'PEAK SUMMER',
+          visualQuery: 'Thar Desert Rajasthan',
+          imageUrl:
+            '/api/media/image?url=https%3A%2F%2Fthumb.wikimedia.org%2Fwikipedia%2Fcommons%2Fthumb%2F9%2F92%2FThar_desert_Rajasthan_India.jpg%2F1280px-Thar_desert_Rajasthan_India.jpg',
+          imageFit: 'cover',
+          cameraMotion: 'zoom-in',
+          atmosphere: 'sunbeams',
+          moodColor: '#F59E0B',
+        },
+        {
+          id: 'ind-monsoon',
+          durationSec: 5.5,
+          badge: '02 · MONSOON (JUN – SEP)',
+          headline: 'The Southwest Monsoon Arrives',
+          subheadline:
+            'Moisture-laden ocean winds strike the Western Ghats, delivering over 75% of India’s annual rainfall.',
+          voiceoverScript:
+            'In June, moisture-rich winds surge off the Indian Ocean, transforming dry earth into emerald forests and roaring rivers.',
+          accentMetric: '75%',
+          accentMetricLabel: 'ANNUAL RAINFALL',
+          visualQuery: 'Kerala monsoon clouds hills',
+          imageUrl:
+            '/api/media/image?url=https%3A%2F%2Flive.staticflickr.com%2F3756%2F9421742217_bfefed0982_b.jpg',
+          imageFit: 'cover',
+          cameraMotion: 'pan-right',
+          atmosphere: 'rain',
+          moodColor: '#38BDF8',
+        },
+        {
+          id: 'ind-winter',
+          durationSec: 5.5,
+          badge: '03 · WINTER (DEC – FEB)',
+          headline: 'Himalayan Snow & Crisp Skies',
+          subheadline:
+            'Cool dry winds sweep south while fresh snowfall blankets Kashmir, Himachal, and Uttarakhand.',
+          voiceoverScript:
+            'By December, clear blue skies return across the peninsula while fresh winter snow crowns the towering Himalayas.',
+          accentMetric: '-5°C',
+          accentMetricLabel: 'HIMALAYAN PEAKS',
+          visualQuery: 'Kashmir Himalayas winter snow',
+          imageUrl:
+            '/api/media/image?url=https%3A%2F%2Fthumb.wikimedia.org%2Fwikipedia%2Fcommons%2Fthumb%2Fb%2Fb7%2FKashmir%252C_aerial_view_of_snow-clad_mountains_-_20170201_161036.jpg%2F1280px-Kashmir%252C_aerial_view_of_snow-clad_mountains_-_20170201_161036.jpg',
+          imageFit: 'cover',
+          cameraMotion: 'zoom-out',
+          atmosphere: 'snow',
+          moodColor: '#60A5FA',
+        },
+      ],
+    },
+  },
+  {
     slug: 'how-a-nuclear-reactor-works',
     category: 'Science & How-It-Works',
     featuredChip: 'How a nuclear reactor works',

@@ -1,15 +1,18 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Layers, Mic, Palette, Plus, Trash2 } from 'lucide-react';
+import { Layers, Loader2, Mic, Palette, Plus, Search, Trash2 } from 'lucide-react';
 import {
   TEMPLATE_LIST,
   THEME_LIST,
   type AspectRatio,
+  type AtmosphereVfx,
+  type CameraMotion,
   type KineScene,
   type KineStoryboard,
   type Pacing,
   type TemplateId,
 } from '@kine/shared';
+import { searchSceneImageApi } from '../lib/api';
 import { VoiceoverPanel } from './VoiceoverPanel';
 
 interface StudioInspectorProps {
@@ -34,7 +37,30 @@ export const StudioInspector: React.FC<StudioInspectorProps> = ({
   onSeekToFrame,
 }) => {
   const [tab, setTab] = useState<InspectorTab>('scene');
+  const [imageQueryInput, setImageQueryInput] = useState('');
+  const [searchingImg, setSearchingImg] = useState(false);
+  const [imgSearchErr, setImgSearchErr] = useState<string | null>(null);
   const scene = storyboard.scenes[activeSceneIndex] || storyboard.scenes[0];
+
+  const handleSwapSceneImage = async () => {
+    const q = imageQueryInput.trim() || scene?.visualQuery || scene?.headline || '';
+    if (!q) return;
+    setSearchingImg(true);
+    setImgSearchErr(null);
+    try {
+      const hit = await searchSceneImageApi(q);
+      updateActiveScene({
+        visualQuery: q,
+        imageUrl: hit.proxiedUrl,
+        imageFit: hit.imageFit,
+        imageAttribution: hit.attribution,
+      });
+    } catch (err) {
+      setImgSearchErr(err instanceof Error ? err.message : 'No matching visual found');
+    } finally {
+      setSearchingImg(false);
+    }
+  };
 
   const updateActiveScene = (patch: Partial<KineScene>) => {
     onUpdateStoryboard((prev) => ({
@@ -116,7 +142,7 @@ export const StudioInspector: React.FC<StudioInspectorProps> = ({
                 <input
                   type="range"
                   min={2}
-                  max={10}
+                  max={Math.max(18, Math.ceil(scene.durationSec))}
                   step={0.5}
                   value={scene.durationSec}
                   onChange={(e) => updateActiveScene({ durationSec: Number(e.target.value) })}
@@ -177,6 +203,127 @@ export const StudioInspector: React.FC<StudioInspectorProps> = ({
             </div>
 
             {/* Template-Specific Live Data Editors */}
+            {storyboard.templateId === 'cinematic-explainer' && (
+              <div className="space-y-3.5 border-t border-[#E6E1D8] pt-4">
+                <span className="font-mono-code block text-[10px] font-semibold uppercase tracking-wider text-[#635F59]">
+                  Cinematic Visual & Motion VFX
+                </span>
+
+                {/* Swap Scene Photo via Live Search */}
+                <div>
+                  <label className="font-mono-code block text-[10px] uppercase text-[#635F59]">
+                    Swap Scene Visual (Search HD Photo)
+                  </label>
+                  <div className="mt-1 flex gap-1.5">
+                    <input
+                      type="text"
+                      value={imageQueryInput}
+                      onChange={(e) => setImageQueryInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          handleSwapSceneImage();
+                        }
+                      }}
+                      placeholder={scene.visualQuery || 'e.g. Kerala monsoon hills'}
+                      className="min-w-0 flex-1 rounded-xl border border-[#E6E1D8] bg-white px-2.5 py-1.5 text-xs outline-none focus:border-[#111113]"
+                    />
+                    <button
+                      type="button"
+                      disabled={searchingImg}
+                      onClick={handleSwapSceneImage}
+                      className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-[#111113] px-3 py-1.5 text-xs font-medium text-[#FAF8F4] hover:bg-[#27272B] disabled:opacity-50"
+                    >
+                      {searchingImg ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Search className="h-3.5 w-3.5" />
+                      )}
+                      Find
+                    </button>
+                  </div>
+                  {imgSearchErr && (
+                    <p className="mt-1 text-[11px] text-[#E04F33]">{imgSearchErr}</p>
+                  )}
+                </div>
+
+                {/* Camera Motion + Atmospheric VFX */}
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="font-mono-code block text-[10px] uppercase text-[#635F59]">
+                      Camera Motion
+                    </label>
+                    <select
+                      value={scene.cameraMotion || 'zoom-in'}
+                      onChange={(e) =>
+                        updateActiveScene({ cameraMotion: e.target.value as CameraMotion })
+                      }
+                      className="mt-1 w-full rounded-xl border border-[#E6E1D8] bg-white px-2.5 py-1.5 text-xs outline-none"
+                    >
+                      <option value="zoom-in">Slow Zoom In</option>
+                      <option value="zoom-out">Slow Zoom Out</option>
+                      <option value="pan-right">Pan Right</option>
+                      <option value="pan-left">Pan Left</option>
+                      <option value="drift-up">Drift Up</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="font-mono-code block text-[10px] uppercase text-[#635F59]">
+                      Atmosphere VFX
+                    </label>
+                    <select
+                      value={scene.atmosphere || 'bokeh'}
+                      onChange={(e) =>
+                        updateActiveScene({ atmosphere: e.target.value as AtmosphereVfx })
+                      }
+                      className="mt-1 w-full rounded-xl border border-[#E6E1D8] bg-white px-2.5 py-1.5 text-xs outline-none"
+                    >
+                      <option value="sunbeams">Golden Sunbeams</option>
+                      <option value="rain">Monsoon Rain</option>
+                      <option value="snow">Falling Snow</option>
+                      <option value="embers">Glowing Embers</option>
+                      <option value="petals">Drifting Petals</option>
+                      <option value="stars">Starfield</option>
+                      <option value="bokeh">Cinema Bokeh</option>
+                      <option value="none">Clean (None)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="font-mono-code block text-[10px] uppercase text-[#635F59]">
+                      Framing Mode
+                    </label>
+                    <select
+                      value={scene.imageFit || 'cover'}
+                      onChange={(e) =>
+                        updateActiveScene({
+                          imageFit: e.target.value as 'cover' | 'portrait-card',
+                        })
+                      }
+                      className="mt-1 w-full rounded-xl border border-[#E6E1D8] bg-white px-2.5 py-1.5 text-xs outline-none"
+                    >
+                      <option value="cover">Full-Bleed Cinema</option>
+                      <option value="portrait-card">Portrait Spotlight</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="font-mono-code block text-[10px] uppercase text-[#635F59]">
+                      Mood Accent
+                    </label>
+                    <input
+                      type="color"
+                      value={scene.moodColor || '#E04F33'}
+                      onChange={(e) => updateActiveScene({ moodColor: e.target.value })}
+                      className="mt-1 h-8 w-full cursor-pointer rounded-xl border border-[#E6E1D8] bg-white p-1"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+
             {storyboard.templateId === 'animated-scene' && (
               <div className="space-y-3 border-t border-[#E6E1D8] pt-4">
                 <div className="flex items-center justify-between">

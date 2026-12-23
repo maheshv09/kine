@@ -64,6 +64,13 @@ export const ExportModal: React.FC<ExportModalProps> = ({
     }
   }, [hasStudioPass]);
 
+  const hasAudioTrack = Boolean(
+    storyboard.sfxEnabled ||
+      (storyboard.musicMood && storyboard.musicMood !== 'none') ||
+      voiceoverUrl ||
+      storyboard.scenes.some((s) => Boolean(s.voiceoverAudioUrl))
+  );
+
   useEffect(() => {
     if (!open) return;
     let active = true;
@@ -75,7 +82,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
       height: dims.height,
       scale,
       container: 'mp4',
-      muted: !storyboard.sfxEnabled && !voiceoverUrl,
+      muted: !hasAudioTrack,
     })
       .then((res) => {
         if (active) setCapability(res);
@@ -104,7 +111,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
     return () => {
       active = false;
     };
-  }, [open, dims.width, dims.height, scale, storyboard.sfxEnabled, voiceoverUrl]);
+  }, [open, dims.width, dims.height, scale, hasAudioTrack]);
 
   useEffect(() => {
     return () => {
@@ -153,7 +160,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
         inputProps: inputProps as unknown as Record<string, unknown>,
         container: 'mp4',
         scale,
-        muted: !storyboard.sfxEnabled && !voiceoverUrl,
+        muted: !hasAudioTrack,
         pageResponsiveness: 'medium',
         videoBitrate: quality === '1080p' ? 'high' : 'medium',
         signal: controller.signal,

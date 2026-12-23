@@ -9,9 +9,14 @@ import {
   type StudioTheme,
   type TemplateId,
 } from '@kine/shared';
-import { getMicroPopSfxUri, getSoftWhooshSfxUri } from '../lib/sfx';
+import {
+  getAmbientMusicUri,
+  getMicroPopSfxUri,
+  getSoftWhooshSfxUri,
+} from '../lib/sfx';
 import { SceneChrome } from './SceneChrome';
 import { AnimatedSceneTemplate } from './templates/AnimatedSceneTemplate';
+import { CinematicExplainerScene } from './templates/CinematicExplainerScene';
 import { KineticDataChartScene } from './templates/KineticDataChartScene';
 import { ProductLaunchScene } from './templates/ProductLaunchScene';
 import { StoryTimelineScene } from './templates/StoryTimelineScene';
@@ -61,6 +66,9 @@ export const KineComposition: React.FC<KineCompositionProps> = ({
   const { timings } = getSceneTimings(storyboard);
   const popSfx = getMicroPopSfxUri();
   const whooshSfx = getSoftWhooshSfxUri();
+  const ambientMusicUri = getAmbientMusicUri(storyboard.musicMood || 'cinematic');
+  const isCinematic = storyboard.templateId === 'cinematic-explainer';
+  const hasAnySceneVoice = timings.some((t) => Boolean(t.scene.voiceoverAudioUrl));
 
   return (
     <>
@@ -70,28 +78,54 @@ export const KineComposition: React.FC<KineCompositionProps> = ({
           from={t.startFrame}
           durationInFrames={t.durationInFrames}
         >
-          <SceneChrome
-            theme={theme}
-            badge={t.scene.badge}
-            brandTag={storyboard.brandTag || 'kine.'}
-            sceneIndex={t.index}
-            totalScenes={timings.length}
-            sceneDurationFrames={t.durationInFrames}
-            showGrid={storyboard.showGrid}
-            showGrain={storyboard.showGrain}
-            showWatermark={showWatermark}
-          >
-            {renderTemplateBody(storyboard.templateId, t.scene, theme, storyboard.pacing)}
-          </SceneChrome>
+          {isCinematic ? (
+            <CinematicExplainerScene
+              scene={t.scene}
+              sceneIndex={t.index}
+              totalScenes={timings.length}
+              sceneDurationFrames={t.durationInFrames}
+              pacing={storyboard.pacing}
+              brandTag={storyboard.brandTag || 'kine.'}
+              showWatermark={showWatermark}
+            />
+          ) : (
+            <SceneChrome
+              theme={theme}
+              badge={t.scene.badge}
+              brandTag={storyboard.brandTag || 'kine.'}
+              sceneIndex={t.index}
+              totalScenes={timings.length}
+              sceneDurationFrames={t.durationInFrames}
+              showGrid={storyboard.showGrid}
+              showGrain={storyboard.showGrain}
+              showWatermark={showWatermark}
+            >
+              {renderTemplateBody(storyboard.templateId, t.scene, theme, storyboard.pacing)}
+            </SceneChrome>
+          )}
+
+          {/* Per-scene AI Neural Voiceover (when user hasn't overridden with custom mic track) */}
+          {!voiceoverUrl && t.scene.voiceoverAudioUrl && !mutedAudio && (
+            <Audio src={t.scene.voiceoverAudioUrl} volume={1} />
+          )}
 
           {/* Subtle synthesized micro-SFX on scene transition */}
           {storyboard.sfxEnabled && !mutedAudio && (
-            <Audio src={t.index === 0 ? popSfx : whooshSfx} volume={0.35} />
+            <Audio src={t.index === 0 ? popSfx : whooshSfx} volume={0.26} />
           )}
         </Sequence>
       ))}
 
-      {/* Optional user-recorded or uploaded human voiceover track */}
+      {/* Warm documentary ambient soundtrack bed (ducked cleanly underneath narration) */}
+      {ambientMusicUri && !mutedAudio && (
+        <Audio
+          src={ambientMusicUri}
+          loop
+          volume={voiceoverUrl || hasAnySceneVoice ? 0.2 : 0.32}
+        />
+      )}
+
+      {/* Optional user-recorded or uploaded full human voiceover track */}
       {voiceoverUrl && !mutedAudio && <Audio src={voiceoverUrl} volume={1} />}
     </>
   );
