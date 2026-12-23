@@ -11,6 +11,7 @@ import {
   type KineStoryboard,
   type Pacing,
   type TemplateId,
+  type VisualModule,
 } from '@kine/shared';
 import { searchSceneImageApi } from '../lib/api';
 import { VoiceoverPanel } from './VoiceoverPanel';
@@ -294,21 +295,27 @@ export const StudioInspector: React.FC<StudioInspectorProps> = ({
                 <div className="grid grid-cols-2 gap-2">
                   <div>
                     <label className="font-mono-code block text-[10px] uppercase text-[#635F59]">
-                      Framing Mode
+                      Live Animation Cutaway
                     </label>
                     <select
-                      value={scene.imageFit || 'cover'}
+                      value={scene.visualModule || 'none'}
                       onChange={(e) =>
                         updateActiveScene({
-                          imageFit: e.target.value as 'cover' | 'portrait-card',
+                          visualModule: e.target.value as VisualModule,
                         })
                       }
                       className="mt-1 w-full rounded-xl border border-[#E6E1D8] bg-white px-2.5 py-1.5 text-xs outline-none"
                     >
-                      <option value="cover">Full-Bleed Cinema</option>
-                      <option value="portrait-card">Portrait Spotlight</option>
+                      <option value="none">Multi-Shot B-Roll Only</option>
+                      <option value="india-seasons-map">India Seasons Relief Map</option>
+                      <option value="nuclear-fission">Nuclear Fission &amp; Turbine Sim</option>
+                      <option value="jet-turbine">Turbofan Jet Cutaway</option>
+                      <option value="orbital-cosmos">Orbital Cosmos Grid</option>
+                      <option value="heartbeat-flow">Heartbeat / Fluid Wave</option>
+                      <option value="kinetic-stat-stage">3D Radial Stat Gauge</option>
                     </select>
                   </div>
+
                   <div>
                     <label className="font-mono-code block text-[10px] uppercase text-[#635F59]">
                       Mood Accent

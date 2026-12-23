@@ -3,13 +3,15 @@ import {
   AbsoluteFill,
   Easing,
   Img,
+  Video,
   interpolate,
   spring,
   useCurrentFrame,
   useVideoConfig,
 } from 'remotion';
-import type { AtmosphereVfx, KineScene, Pacing } from '@kine/shared';
+import type { AtmosphereVfx, BRollShot, KineScene, Pacing } from '@kine/shared';
 import { getSpringConfig } from '@kine/shared';
+import { ProceduralVisualModules } from '../components/ProceduralVisualModules';
 
 interface Props {
   scene: KineScene;
@@ -21,11 +23,122 @@ interface Props {
   showWatermark?: boolean;
 }
 
-/** Deterministic pseudo-random in [0, 1) */
 function hash(n: number): number {
   const s = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
   return s - Math.floor(s);
 }
+
+/** Smoothly rolls numeric values inside strings like "800 mm", "12,000+", "45°C", "235U" */
+const AnimatedMetricValue: React.FC<{ value: string; progress: number }> = ({ value, progress }) => {
+  const match = value.match(/^([^0-9-]*)([+-]?[\d,]+(?:\.\d+)?)(.*)$/);
+  if (!match) return <>{value}</>;
+  const [, prefix, numStr, suffix] = match;
+  const hasComma = numStr.includes(',');
+  const decimals = numStr.includes('.') ? numStr.split('.')[1].length : 0;
+  const target = Number(numStr.replace(/,/g, ''));
+  if (!Number.isFinite(target)) return <>{value}</>;
+
+  const current = target * progress;
+  const formatted = decimals > 0
+    ? current.toFixed(decimals)
+    : hasComma
+      ? Math.round(current).toLocaleString('en-US')
+      : String(Math.round(current));
+
+  return (
+    <>
+      {prefix}
+      {formatted}
+      {suffix}
+    </>
+  );
+};
+
+/** Vox-style headline with animated sweeping highlight brush behind the focal keyword */
+const VoxHighlightedHeadline: React.FC<{
+  headline: string;
+  highlightKeyword?: string;
+  moodColor: string;
+  frame: number;
+  fps: number;
+  fontSize: number;
+}> = ({ headline, highlightKeyword, moodColor, frame, fps, fontSize }) => {
+  const words = headline.split(/\s+/).filter(Boolean);
+  const brushSpring = spring({ frame: Math.max(0, frame - 10), fps, config: { damping: 20, stiffness: 140 } });
+
+  // Pick explicit keyword or the punchiest word (longest word >= 4 chars)
+  const targetWordLower = highlightKeyword?.trim().toLowerCase();
+  let matchIdx = -1;
+  if (targetWordLower) {
+    matchIdx = words.findIndex((w) => w.toLowerCase().includes(targetWordLower));
+  }
+  if (matchIdx === -1 && words.length > 0) {
+    let bestLen = 0;
+    words.forEach((w, i) => {
+      const clean = w.replace(/[^a-zA-Z0-9]/g, '');
+      if (clean.length > bestLen) {
+        bestLen = clean.length;
+        matchIdx = i;
+      }
+    });
+  }
+
+  return (
+    <h1
+      style={{
+        fontFamily: "'Instrument Sans', sans-serif",
+        fontSize,
+        fontWeight: 600,
+        lineHeight: 1.05,
+        letterSpacing: '-0.04em',
+        margin: 0,
+        color: '#FFFFFF',
+        textShadow: '0 8px 34px rgba(0, 0, 0, 0.55)',
+        display: 'flex',
+        flexWrap: 'wrap',
+        gap: '4px 14px',
+      }}
+    >
+      {words.map((word, idx) => {
+        const wordSpring = spring({
+          frame: Math.max(0, frame - 4 - idx * 3),
+          fps,
+          config: { damping: 18, stiffness: 200 },
+        });
+        const isHighlight = idx === matchIdx;
+        return (
+          <span
+            key={`${word}-${idx}`}
+            style={{
+              position: 'relative',
+              display: 'inline-block',
+              opacity: wordSpring,
+              transform: `translateY(${interpolate(wordSpring, [0, 1], [24, 0])}px)`,
+              padding: isHighlight ? '0 10px' : '0',
+            }}
+          >
+            {isHighlight && (
+              <span
+                style={{
+                  position: 'absolute',
+                  left: 0,
+                  bottom: 4,
+                  height: '38%',
+                  width: `${brushSpring * 100}%`,
+                  backgroundColor: moodColor,
+                  opacity: 0.78,
+                  borderRadius: 6,
+                  zIndex: -1,
+                }}
+              />
+            )}
+            {word}
+          </span>
+        );
+      })}
+    </h1>
+  );
+};
 
 const AtmosphereOverlay: React.FC<{
   kind: AtmosphereVfx;
@@ -43,20 +156,19 @@ const AtmosphereOverlay: React.FC<{
         preserveAspectRatio="xMidYMid slice"
         style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }}
       >
-        {/* Subtle moody monsoon storm flash */}
         <rect
           width="1920"
           height="1080"
           fill="#BAE6FD"
-          opacity={Math.pow(Math.max(0, Math.sin(t * 2.1 + 1.2)), 26) * 0.16}
+          opacity={Math.pow(Math.max(0, Math.sin(t * 2.1 + 1.2)), 26) * 0.14}
         />
-        {Array.from({ length: 64 }).map((_, i) => {
+        {Array.from({ length: 60 }).map((_, i) => {
           const depth = 0.45 + hash(i + 1) * 0.55;
           const speed = 920 * depth;
           const xBase = hash(i + 20) * 2300 - 150;
           const yOffset = hash(i + 50) * 1280;
           const y = ((yOffset + t * speed) % 1280) - 100;
-          const x = xBase - (y * 0.22);
+          const x = xBase - y * 0.22;
           const len = 42 + depth * 56;
           return (
             <line
@@ -77,7 +189,7 @@ const AtmosphereOverlay: React.FC<{
   }
 
   if (kind === 'sunbeams') {
-    const rot = Math.sin(t * 0.4) * 5;
+    const rot = Math.sin(t * 0.45) * 6;
     return (
       <svg
         viewBox="0 0 1920 1080"
@@ -85,39 +197,18 @@ const AtmosphereOverlay: React.FC<{
         style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }}
       >
         <defs>
-          <radialGradient id="kineSunGlow" cx="85%" cy="12%" r="68%">
-            <stop offset="0%" stopColor="#FEF08A" stopOpacity="0.45" />
-            <stop offset="40%" stopColor="#F59E0B" stopOpacity="0.16" />
+          <radialGradient id="kineSunGlow2" cx="85%" cy="12%" r="68%">
+            <stop offset="0%" stopColor="#FEF08A" stopOpacity="0.4" />
+            <stop offset="40%" stopColor="#F59E0B" stopOpacity="0.14" />
             <stop offset="100%" stopColor="#F59E0B" stopOpacity="0" />
           </radialGradient>
         </defs>
-        <rect width="1920" height="1080" fill="url(#kineSunGlow)" />
-        <g transform={`rotate(${rot} 1680 80)`} opacity={0.22}>
+        <rect width="1920" height="1080" fill="url(#kineSunGlow2)" />
+        <g transform={`rotate(${rot} 1680 80)`} opacity={0.2}>
           {[-28, -14, 0, 14, 26].map((deg, idx) => (
-            <polygon
-              key={idx}
-              points="1680,80 1200,1180 1380,1180"
-              fill="#FEF3C7"
-              transform={`rotate(${deg} 1680 80)`}
-            />
+            <polygon key={idx} points="1680,80 1200,1180 1380,1180" fill="#FEF3C7" transform={`rotate(${deg} 1680 80)`} />
           ))}
         </g>
-        {Array.from({ length: 28 }).map((_, i) => {
-          const bx = hash(i + 3) * 1920;
-          const by = hash(i + 9) * 1080;
-          const dx = Math.sin(t * 0.7 + i) * 32;
-          const dy = Math.cos(t * 0.55 + i) * 24;
-          return (
-            <circle
-              key={i}
-              cx={bx + dx}
-              cy={by + dy}
-              r={2.5 + hash(i + 40) * 5}
-              fill="#FEF08A"
-              opacity={0.18 + Math.abs(Math.sin(t + i)) * 0.25}
-            />
-          );
-        })}
       </svg>
     );
   }
@@ -129,22 +220,13 @@ const AtmosphereOverlay: React.FC<{
         preserveAspectRatio="xMidYMid slice"
         style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }}
       >
-        {Array.from({ length: 54 }).map((_, i) => {
+        {Array.from({ length: 50 }).map((_, i) => {
           const depth = 0.4 + hash(i + 4) * 0.6;
           const xBase = hash(i + 17) * 1920;
           const yStart = hash(i + 31) * 1160;
           const y = ((yStart + t * (95 + depth * 110)) % 1160) - 40;
           const x = xBase + Math.sin(t * (1.2 + depth) + i) * (28 + depth * 22);
-          return (
-            <circle
-              key={i}
-              cx={x}
-              cy={y}
-              r={2.2 + depth * 5.2}
-              fill="#FFFFFF"
-              opacity={0.35 + depth * 0.5}
-            />
-          );
+          return <circle key={i} cx={x} cy={y} r={2.2 + depth * 5} fill="#FFFFFF" opacity={0.35 + depth * 0.45} />;
         })}
       </svg>
     );
@@ -157,55 +239,14 @@ const AtmosphereOverlay: React.FC<{
         preserveAspectRatio="xMidYMid slice"
         style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }}
       >
-        {Array.from({ length: 42 }).map((_, i) => {
+        {Array.from({ length: 38 }).map((_, i) => {
           const depth = 0.4 + hash(i + 7) * 0.6;
           const xBase = hash(i + 15) * 1920;
           const yStart = hash(i + 29) * 1180;
           const y = 1140 - ((yStart + t * (120 + depth * 140)) % 1180);
           const x = xBase + Math.sin(t * 2 + i * 1.4) * 34;
           const col = i % 3 === 0 ? '#FEF08A' : i % 3 === 1 ? '#FB923C' : moodColor;
-          return (
-            <circle
-              key={i}
-              cx={x}
-              cy={y}
-              r={2.5 + depth * 5.5}
-              fill={col}
-              opacity={(0.25 + depth * 0.55) * (0.65 + 0.35 * Math.sin(t * 5 + i))}
-            />
-          );
-        })}
-      </svg>
-    );
-  }
-
-  if (kind === 'petals') {
-    return (
-      <svg
-        viewBox="0 0 1920 1080"
-        preserveAspectRatio="xMidYMid slice"
-        style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }}
-      >
-        {Array.from({ length: 34 }).map((_, i) => {
-          const depth = 0.45 + hash(i + 5) * 0.55;
-          const xBase = hash(i + 11) * 2040;
-          const yStart = hash(i + 22) * 1160;
-          const y = ((yStart + t * (85 + depth * 75)) % 1160) - 40;
-          const x = xBase + Math.sin(t * 1.4 + i) * 58 - t * 25;
-          const rot = (t * 60 + i * 47) % 360;
-          const col = i % 2 === 0 ? '#FDBA74' : '#FDA4AF';
-          return (
-            <ellipse
-              key={i}
-              cx={((x % 2040) + 2040) % 2040 - 60}
-              cy={y}
-              rx={5 + depth * 6}
-              ry={3 + depth * 3}
-              fill={col}
-              opacity={0.35 + depth * 0.4}
-              transform={`rotate(${rot} ${((x % 2040) + 2040) % 2040 - 60} ${y})`}
-            />
-          );
+          return <circle key={i} cx={x} cy={y} r={2.5 + depth * 5} fill={col} opacity={0.28 + depth * 0.48} />;
         })}
       </svg>
     );
@@ -218,123 +259,146 @@ const AtmosphereOverlay: React.FC<{
         preserveAspectRatio="xMidYMid slice"
         style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }}
       >
-        {Array.from({ length: 65 }).map((_, i) => {
+        {Array.from({ length: 60 }).map((_, i) => {
           const cx = hash(i + 1) * 1920;
           const cy = hash(i + 70) * 1080;
           const twinkle = 0.25 + 0.75 * Math.abs(Math.sin(t * (1.2 + hash(i + 5) * 2) + i));
-          return (
-            <circle
-              key={i}
-              cx={cx}
-              cy={cy}
-              r={1.5 + hash(i + 12) * 2.8}
-              fill={i % 5 === 0 ? '#BAE6FD' : '#FFFFFF'}
-              opacity={twinkle * 0.75}
-            />
-          );
+          return <circle key={i} cx={cx} cy={cy} r={1.5 + hash(i + 12) * 2.6} fill="#FFFFFF" opacity={twinkle * 0.7} />;
         })}
       </svg>
     );
   }
 
-  // Default: warm dreamy cinema bokeh light orbs
   return (
     <svg
       viewBox="0 0 1920 1080"
       preserveAspectRatio="xMidYMid slice"
       style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }}
     >
-      {Array.from({ length: 18 }).map((_, i) => {
+      {Array.from({ length: 16 }).map((_, i) => {
         const bx = hash(i + 8) * 1920;
         const by = hash(i + 24) * 1080;
         const dx = Math.sin(t * 0.45 + i * 1.1) * 44;
         const dy = Math.cos(t * 0.38 + i * 0.9) * 32;
-        return (
-          <circle
-            key={i}
-            cx={bx + dx}
-            cy={by + dy}
-            r={18 + hash(i + 41) * 44}
-            fill={i % 2 === 0 ? moodColor : '#FEF3C7'}
-            opacity={0.07 + Math.abs(Math.sin(t * 0.8 + i)) * 0.08}
-          />
-        );
+        return <circle key={i} cx={bx + dx} cy={by + dy} r={18 + hash(i + 41) * 42} fill={i % 2 === 0 ? moodColor : '#FEF3C7'} opacity={0.07} />;
       })}
     </svg>
   );
 };
 
-/** Word-by-word karaoke captions synced smoothly across the scene's voiceover span */
+/** Word-by-word karaoke captions + live breathing vocal waveform equalizer */
 const KaraokeSubtitles: React.FC<{
   script: string;
   frame: number;
+  fps: number;
   durationFrames: number;
   accentColor: string;
   isVertical: boolean;
-}> = ({ script, frame, durationFrames, accentColor, isVertical }) => {
+}> = ({ script, frame, fps, durationFrames, accentColor, isVertical }) => {
   const words = script.trim().split(/\s+/).filter(Boolean);
   if (words.length === 0) return null;
 
-  // Speech window: starts ~6 frames in and finishes ~18 frames before scene end
   const activeSpan = Math.max(30, durationFrames - 24);
   const progress = Math.min(0.999, Math.max(0, (frame - 6) / activeSpan));
   const currentWordIndex = Math.floor(progress * words.length);
-
-  // Show a crisp rolling 6-word broadcast subtitle chunk
   const chunkSize = isVertical ? 5 : 7;
-  const chunkIndex = Math.floor(currentWordIndex / chunkSize);
-  const chunkStart = chunkIndex * chunkSize;
+  const chunkStart = Math.floor(currentWordIndex / chunkSize) * chunkSize;
   const visibleWords = words.slice(chunkStart, chunkStart + chunkSize);
+  const t = frame / fps;
 
   return (
-    <div
-      style={{
-        display: 'flex',
-        justifyContent: 'center',
-        width: '100%',
-      }}
-    >
+    <div style={{ display: 'flex', justifyContent: 'center', width: '100%' }}>
       <div
         style={{
-          backgroundColor: 'rgba(10, 12, 18, 0.72)',
-          backdropFilter: 'blur(14px)',
-          border: '1px solid rgba(255, 255, 255, 0.14)',
-          borderRadius: 20,
-          padding: isVertical ? '18px 28px' : '16px 32px',
-          maxWidth: isVertical ? '92%' : '76%',
+          backgroundColor: 'rgba(10, 12, 18, 0.78)',
+          backdropFilter: 'blur(16px)',
+          border: '1px solid rgba(255, 255, 255, 0.16)',
+          borderRadius: 22,
+          padding: isVertical ? '16px 26px' : '14px 28px',
+          maxWidth: isVertical ? '92%' : '80%',
           display: 'flex',
-          flexWrap: 'wrap',
-          justifyContent: 'center',
-          gap: isVertical ? '8px 12px' : '6px 12px',
-          boxShadow: '0 16px 44px rgba(0, 0, 0, 0.38)',
+          alignItems: 'center',
+          gap: 18,
+          boxShadow: '0 18px 48px rgba(0, 0, 0, 0.42)',
         }}
       >
-        {visibleWords.map((word, idx) => {
-          const absIdx = chunkStart + idx;
-          const isCurrent = absIdx === currentWordIndex;
-          const isSpoken = absIdx < currentWordIndex;
-          return (
-            <span
-              key={`${word}-${absIdx}`}
-              style={{
-                fontFamily: "'Instrument Sans', sans-serif",
-                fontSize: isVertical ? 38 : 34,
-                fontWeight: isCurrent ? 600 : 500,
-                letterSpacing: '-0.02em',
-                color: isCurrent ? '#FFFFFF' : isSpoken ? 'rgba(255,255,255,0.92)' : 'rgba(255,255,255,0.52)',
-                backgroundColor: isCurrent ? accentColor : 'transparent',
-                padding: isCurrent ? '2px 10px' : '2px 2px',
-                borderRadius: 10,
-                transform: isCurrent ? 'scale(1.06)' : 'scale(1)',
-              }}
-            >
-              {word}
-            </span>
-          );
-        })}
+        {/* Live Animated Vocal Waveform Equalizer */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 4, height: 32, flexShrink: 0 }}>
+          {Array.from({ length: 6 }).map((_, i) => {
+            const amp = 8 + Math.abs(Math.sin(t * (7.5 + i * 1.3) + i)) * 22;
+            return (
+              <div
+                key={i}
+                style={{
+                  width: 4,
+                  height: amp,
+                  borderRadius: 99,
+                  backgroundColor: i % 2 === 0 ? accentColor : 'rgba(255,255,255,0.65)',
+                }}
+              />
+            );
+          })}
+        </div>
+
+        <div
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            justifyContent: 'center',
+            gap: isVertical ? '6px 10px' : '6px 11px',
+          }}
+        >
+          {visibleWords.map((word, idx) => {
+            const absIdx = chunkStart + idx;
+            const isCurrent = absIdx === currentWordIndex;
+            const isSpoken = absIdx < currentWordIndex;
+            return (
+              <span
+                key={`${word}-${absIdx}`}
+                style={{
+                  fontFamily: "'Instrument Sans', sans-serif",
+                  fontSize: isVertical ? 36 : 32,
+                  fontWeight: isCurrent ? 600 : 500,
+                  letterSpacing: '-0.02em',
+                  color: isCurrent ? '#FFFFFF' : isSpoken ? 'rgba(255,255,255,0.92)' : 'rgba(255,255,255,0.5)',
+                  backgroundColor: isCurrent ? accentColor : 'transparent',
+                  padding: isCurrent ? '2px 10px' : '2px 2px',
+                  borderRadius: 10,
+                }}
+              >
+                {word}
+              </span>
+            );
+          })}
+        </div>
       </div>
     </div>
   );
+};
+
+/** Renders either a moving HD <Video> or crisp <Img> inside a dynamic camera transform */
+const ShotMedia: React.FC<{
+  shot: BRollShot;
+  scale: number;
+  tx: number;
+  ty: number;
+  objectPos?: string;
+}> = ({ shot, scale, tx, ty, objectPos = 'center 30%' }) => {
+  const style: React.CSSProperties = {
+    width: '100%',
+    height: '100%',
+    objectFit: 'cover',
+    objectPosition: objectPos,
+    transform: `scale(${scale.toFixed(4)}) translate(${tx.toFixed(2)}%, ${ty.toFixed(2)}%)`,
+  };
+
+  if (shot.videoUrl) {
+    return <Video src={shot.videoUrl} muted loop style={style} />;
+  }
+  if (shot.imageUrl) {
+    return <Img src={shot.imageUrl} style={style} />;
+  }
+  return null;
 };
 
 export const CinematicExplainerScene: React.FC<Props> = ({
@@ -351,127 +415,166 @@ export const CinematicExplainerScene: React.FC<Props> = ({
   const isVertical = height > width;
   const isSquare = Math.abs(height - width) < 20;
   const springCfg = getSpringConfig(pacing);
-
-  // Smooth cinema cross-dissolve (14 frames in, 12 frames out)
-  const fadeIn = interpolate(frame, [0, 14], [0, 1], {
-    extrapolateLeft: 'clamp',
-    extrapolateRight: 'clamp',
-    easing: Easing.out(Easing.cubic),
-  });
-  const fadeOut =
-    sceneIndex < totalScenes - 1
-      ? interpolate(frame, [sceneDurationFrames - 12, sceneDurationFrames], [1, 0], {
-          extrapolateLeft: 'clamp',
-          extrapolateRight: 'clamp',
-        })
-      : 1;
-  const sceneOpacity = fadeIn * fadeOut;
-
-  // Silky 60fps Ken Burns camera motion
-  const camProgress = interpolate(frame, [0, sceneDurationFrames], [0, 1], {
-    extrapolateLeft: 'clamp',
-    extrapolateRight: 'clamp',
-    easing: Easing.inOut(Easing.sin),
-  });
-  const cam = scene.cameraMotion || (sceneIndex % 2 === 0 ? 'zoom-in' : 'pan-right');
-
-  let scale = 1.08;
-  let tx = 0;
-  let ty = 0;
-  if (cam === 'zoom-in') {
-    scale = interpolate(camProgress, [0, 1], [1.04, 1.15]);
-  } else if (cam === 'zoom-out') {
-    scale = interpolate(camProgress, [0, 1], [1.16, 1.04]);
-  } else if (cam === 'pan-left') {
-    scale = 1.13;
-    tx = interpolate(camProgress, [0, 1], [2.8, -2.8]);
-  } else if (cam === 'pan-right') {
-    scale = 1.13;
-    tx = interpolate(camProgress, [0, 1], [-2.8, 2.8]);
-  } else if (cam === 'drift-up') {
-    scale = 1.12;
-    ty = interpolate(camProgress, [0, 1], [2.4, -2.4]);
-  }
-
   const moodColor = scene.moodColor || '#E04F33';
   const atmosphere: AtmosphereVfx = scene.atmosphere || 'bokeh';
-  const isPortraitCard = scene.imageFit === 'portrait-card' && !isVertical;
+  const hasProceduralModule = Boolean(scene.visualModule && scene.visualModule !== 'none');
 
-  const titleSpring = spring({ frame: Math.max(0, frame - 6), fps, config: springCfg });
-  const statSpring = spring({ frame: Math.max(0, frame - 14), fps, config: springCfg });
-  const padX = isVertical ? 56 : isSquare ? 64 : 88;
-  const padY = isVertical ? 74 : 52;
+  // Assemble multi-shot B-Roll sequence (always at least 1 shot, typically 2-3 shots!)
+  const shots: BRollShot[] = [];
+  if (scene.bRollShots && scene.bRollShots.length > 0) {
+    shots.push(...scene.bRollShots);
+  } else if (scene.videoUrl || scene.imageUrl) {
+    shots.push({
+      imageUrl: scene.imageUrl,
+      videoUrl: scene.videoUrl,
+      imageFit: scene.imageFit,
+    });
+  }
+
+  // Divide the scene into rhythmic multi-beat visual cuts (~every 3-4 seconds!)
+  const totalBeats = hasProceduralModule ? 2 : Math.max(1, Math.min(shots.length, 3));
+  const beatDuration = Math.max(60, Math.floor(sceneDurationFrames / totalBeats));
+  const beatIndex = Math.min(totalBeats - 1, Math.floor(frame / beatDuration));
+  const beatFrame = frame - beatIndex * beatDuration;
+  const beatProgress = Math.min(1, beatFrame / Math.max(1, beatDuration));
+
+  // Punchy entrance & inter-beat whip-pan / zoom-punch transition!
+  const enterPunch = spring({ frame: beatFrame, fps, config: { damping: 16, stiffness: 220, mass: 0.7 } });
+  const whipFlash =
+    beatIndex > 0
+      ? interpolate(beatFrame, [0, 5, 14], [0, 0.42, 0], { extrapolateRight: 'clamp' })
+      : 0;
+  const sceneFadeIn = interpolate(frame, [0, 10], [0, 1], { extrapolateRight: 'clamp' });
+  const sceneFadeOut =
+    sceneIndex < totalScenes - 1
+      ? interpolate(frame, [sceneDurationFrames - 10, sceneDurationFrames], [1, 0], { extrapolateLeft: 'clamp' })
+      : 1;
+
+  // Dynamic camera motion per beat (alternates zoom-in / pan-right / zoom-punch!)
+  const punchBoost = interpolate(enterPunch, [0, 1], [0.12, 0]);
+  const camScale =
+    beatIndex % 2 === 0
+      ? interpolate(beatProgress, [0, 1], [1.05, 1.17]) + punchBoost
+      : interpolate(beatProgress, [0, 1], [1.18, 1.06]) + punchBoost;
+  const camTx =
+    beatIndex % 2 === 0
+      ? interpolate(beatProgress, [0, 1], [-2.5, 2.5])
+      : interpolate(beatProgress, [0, 1], [2.5, -2.5]);
+  const camTy = interpolate(beatProgress, [0, 1], [1.5, -1.5]);
+
+  // Decide what visual is active on this beat:
+  // If scene has a hand-crafted Procedural Physics/Map Module:
+  //   Beat 0 -> Real establishing B-Roll shot (punchy visual hook!)
+  //   Beat 1 -> LIVE 60fps Hand-Crafted Procedural Motion Module (fission, map, turbine, cosmos!)
+  const showModuleNow = hasProceduralModule && (shots.length === 0 || beatIndex === 1);
+  const activeShot: BRollShot | undefined = shots[beatIndex % Math.max(1, shots.length)];
+  const isPortraitCard = Boolean(!showModuleNow && activeShot?.imageFit === 'portrait-card' && !isVertical);
+  const is3dCardBeat = Boolean(!showModuleNow && !isPortraitCard && beatIndex === 1 && !isVertical && shots.length >= 2);
+
+  const statSpring = spring({ frame: Math.max(0, frame - 12), fps, config: springCfg });
+  const arrowDraw = spring({ frame: Math.max(0, beatFrame - 12), fps, config: { damping: 22, stiffness: 100 } });
+
+  const padX = isVertical ? 54 : isSquare ? 62 : 84;
+  const padY = isVertical ? 70 : 48;
   const sceneProgress = Math.min(1, Math.max(0, frame / Math.max(1, sceneDurationFrames)));
 
   return (
     <AbsoluteFill
       style={{
-        backgroundColor: '#0A0D14',
+        backgroundColor: '#090C14',
         color: '#FAF8F4',
         fontFamily: "'Inter', sans-serif",
         overflow: 'hidden',
-        opacity: sceneOpacity,
+        opacity: sceneFadeIn * sceneFadeOut,
       }}
     >
-      {/* BACKGROUND CINEMATIC VISUAL LAYER */}
-      {scene.imageUrl ? (
-        isPortraitCard ? (
-          <>
-            {/* Blurred ambient cinema backdrop derived from the portrait itself */}
-            <AbsoluteFill style={{ overflow: 'hidden' }}>
+      {/* LAYER 1: DYNAMIC MULTI-BEAT VISUAL STAGE */}
+      {showModuleNow && scene.visualModule && scene.visualModule !== 'none' ? (
+        /* LIVE 60FPS HAND-CRAFTED PROCEDURAL ANIMATION CUTAWAY */
+        <AbsoluteFill
+          style={{
+            background: `radial-gradient(circle at 50% 42%, ${moodColor}28 0%, #0D1526 56%, #070B14 100%)`,
+          }}
+        >
+          {/* Faint establishing photo ghosted in deep background for cinema continuity */}
+          {shots[0]?.imageUrl && (
+            <AbsoluteFill style={{ opacity: 0.14 }}>
               <Img
-                src={scene.imageUrl}
+                src={shots[0].imageUrl}
+                style={{ width: '100%', height: '100%', objectFit: 'cover', filter: 'blur(14px)' }}
+              />
+            </AbsoluteFill>
+          )}
+          <div
+            style={{
+              position: 'absolute',
+              inset: isVertical ? '12% 4% 28% 4%' : '8% 6% 24% 6%',
+              transform: `scale(${interpolate(enterPunch, [0, 1], [0.92, 1])})`,
+            }}
+          >
+            <ProceduralVisualModules
+              module={scene.visualModule}
+              moodColor={moodColor}
+              atmosphere={atmosphere}
+              metric={scene.accentMetric}
+              metricLabel={scene.accentMetricLabel}
+              headline={scene.headline}
+            />
+          </div>
+        </AbsoluteFill>
+      ) : activeShot ? (
+        isPortraitCard || is3dCardBeat ? (
+          /* 3D FLOATING VOX DOCUMENTARY CARD (Portrait Spotlight OR Beat-2 3D Tilted Cutaway!) */
+          <>
+            <AbsoluteFill style={{ overflow: 'hidden' }}>
+              <ShotMedia shot={activeShot} scale={camScale + 0.12} tx={0} ty={0} />
+              <AbsoluteFill
                 style={{
-                  width: '100%',
-                  height: '100%',
-                  objectFit: 'cover',
-                  filter: 'blur(38px) brightness(0.42) saturate(1.3)',
-                  transform: `scale(${(scale + 0.08).toFixed(4)})`,
+                  backdropFilter: 'blur(40px)',
+                  backgroundColor: 'rgba(8, 11, 18, 0.72)',
                 }}
               />
             </AbsoluteFill>
-            {/* Floating Crisp Editorial Portrait Frame on Right */}
+
+            {/* 3D Perspective Floating Editorial Frame on Right */}
             <div
               style={{
                 position: 'absolute',
                 right: padX,
-                top: '13%',
-                bottom: '21%',
-                width: isSquare ? '40%' : '36%',
-                borderRadius: 28,
-                overflow: 'hidden',
-                border: `2px solid rgba(255,255,255,0.2)`,
-                boxShadow: '0 32px 90px rgba(0, 0, 0, 0.55)',
-                transform: `translateY(${interpolate(titleSpring, [0, 1], [24, 0])}px) scale(${interpolate(camProgress, [0, 1], [1, 1.04])})`,
+                top: is3dCardBeat ? '14%' : '12%',
+                bottom: '22%',
+                width: is3dCardBeat ? '46%' : isSquare ? '40%' : '37%',
+                perspective: 1400,
               }}
             >
-              <Img
-                src={scene.imageUrl}
+              <div
                 style={{
                   width: '100%',
                   height: '100%',
-                  objectFit: 'cover',
-                  objectPosition: 'center 18%',
+                  borderRadius: 28,
+                  overflow: 'hidden',
+                  border: `2px solid rgba(255,255,255,0.22)`,
+                  boxShadow: `0 36px 96px rgba(0, 0, 0, 0.62), 0 0 40px ${moodColor}33`,
+                  transform: `rotateY(${interpolate(beatProgress, [0, 1], [-8, -2])}deg) rotateX(${interpolate(beatProgress, [0, 1], [3, 0])}deg) scale(${interpolate(enterPunch, [0, 1], [0.9, 1])})`,
                 }}
-              />
+              >
+                <ShotMedia
+                  shot={activeShot}
+                  scale={interpolate(beatProgress, [0, 1], [1.02, 1.1])}
+                  tx={0}
+                  ty={0}
+                  objectPos={isPortraitCard ? 'center 18%' : 'center 40%'}
+                />
+              </div>
             </div>
           </>
         ) : (
+          /* FULL-BLEED CINEMA B-ROLL WITH WHIP-PAN / ZOOM-PUNCH */
           <AbsoluteFill style={{ overflow: 'hidden' }}>
-            <Img
-              src={scene.imageUrl}
-              style={{
-                width: '100%',
-                height: '100%',
-                objectFit: 'cover',
-                objectPosition: 'center 35%',
-                transform: `scale(${scale.toFixed(4)}) translate(${tx.toFixed(2)}%, ${ty.toFixed(2)}%)`,
-              }}
-            />
+            <ShotMedia shot={activeShot} scale={camScale} tx={camTx} ty={camTy} />
           </AbsoluteFill>
         )
       ) : (
-        /* Rich fallback cinematic gradient when no external image is attached */
         <AbsoluteFill
           style={{
             background: `radial-gradient(circle at 75% 25%, ${moodColor}55 0%, #0E1525 58%, #070A12 100%)`,
@@ -479,74 +582,98 @@ export const CinematicExplainerScene: React.FC<Props> = ({
         />
       )}
 
-      {/* CINEMATIC COLOR GRADE & READABILITY SCRIMS */}
+      {/* LAYER 2: CINEMA SCRIMS & ANAMORPHIC LIGHT-LEAK FLASH ON BEAT CUTS */}
       <AbsoluteFill
         style={{
-          background: isPortraitCard
-            ? `linear-gradient(95deg, rgba(8,10,16,0.92) 0%, rgba(8,10,16,0.68) 54%, rgba(8,10,16,0.22) 100%)`
-            : `linear-gradient(180deg, rgba(8,10,16,0.62) 0%, rgba(8,10,16,0.18) 38%, rgba(8,10,16,0.34) 64%, rgba(8,10,16,0.88) 100%)`,
+          background:
+            isPortraitCard || is3dCardBeat
+              ? 'linear-gradient(95deg, rgba(8,10,16,0.92) 0%, rgba(8,10,16,0.62) 52%, rgba(8,10,16,0.16) 100%)'
+              : showModuleNow
+                ? 'linear-gradient(180deg, rgba(8,10,16,0.45) 0%, rgba(8,10,16,0.06) 35%, rgba(8,10,16,0.2) 66%, rgba(8,10,16,0.88) 100%)'
+                : 'linear-gradient(180deg, rgba(8,10,16,0.6) 0%, rgba(8,10,16,0.14) 36%, rgba(8,10,16,0.34) 64%, rgba(8,10,16,0.9) 100%)',
           pointerEvents: 'none',
         }}
       />
 
-      {/* Subtle warm mood tint vignette */}
-      <AbsoluteFill
-        style={{
-          background: `radial-gradient(circle at 20% 80%, ${moodColor}30 0%, transparent 55%)`,
-          pointerEvents: 'none',
-        }}
-      />
+      {whipFlash > 0.01 && (
+        <AbsoluteFill
+          style={{
+            background: `linear-gradient(110deg, transparent 10%, ${moodColor} 50%, #FFFFFF 65%, transparent 92%)`,
+            opacity: whipFlash,
+            mixBlendMode: 'screen',
+            pointerEvents: 'none',
+          }}
+        />
+      )}
 
-      {/* LIVE 60FPS ATMOSPHERIC VFX OVERLAY (RAIN / SUNBEAMS / SNOW / EMBERS / PETALS / STARS / BOKEH) */}
+      {/* LAYER 3: LIVE 60FPS ATMOSPHERIC VFX */}
       <AtmosphereOverlay kind={atmosphere} frame={frame} fps={fps} moodColor={moodColor} />
 
-      {/* FOREGROUND EDITORIAL OVERLAY UI */}
+      {/* LAYER 4: EDITORIAL HUD, VOX HIGHLIGHTER, HAND-DRAWN CALLOUTS & KARAOKE SUBTITLES */}
       <AbsoluteFill
         style={{
           paddingLeft: padX,
           paddingRight: padX,
           paddingTop: padY,
-          paddingBottom: isVertical ? 54 : 38,
+          paddingBottom: isVertical ? 50 : 34,
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'space-between',
         }}
       >
-        {/* Top Documentary Header Bar */}
+        {/* Top Documentary Header Bar + Beat Indicator Pills */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <div
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 12,
-              backgroundColor: 'rgba(10, 12, 18, 0.56)',
-              backdropFilter: 'blur(10px)',
-              border: '1px solid rgba(255, 255, 255, 0.16)',
-              borderRadius: 999,
-              padding: '8px 18px',
-            }}
-          >
-            <span
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <div
               style={{
-                width: 9,
-                height: 9,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 11,
+                backgroundColor: 'rgba(10, 12, 18, 0.6)',
+                backdropFilter: 'blur(12px)',
+                border: '1px solid rgba(255, 255, 255, 0.16)',
                 borderRadius: 999,
-                backgroundColor: moodColor,
-                boxShadow: `0 0 12px ${moodColor}`,
-              }}
-            />
-            <span
-              style={{
-                fontFamily: "'JetBrains Mono', monospace",
-                fontSize: isVertical ? 20 : 17,
-                fontWeight: 500,
-                letterSpacing: '0.1em',
-                textTransform: 'uppercase',
-                color: '#F8FAFC',
+                padding: '8px 18px',
               }}
             >
-              {scene.badge || `CHAPTER 0${sceneIndex + 1}`}
-            </span>
+              <span
+                style={{
+                  width: 9,
+                  height: 9,
+                  borderRadius: 999,
+                  backgroundColor: moodColor,
+                  boxShadow: `0 0 12px ${moodColor}`,
+                }}
+              />
+              <span
+                style={{
+                  fontFamily: "'JetBrains Mono', monospace",
+                  fontSize: isVertical ? 19 : 16,
+                  fontWeight: 500,
+                  letterSpacing: '0.1em',
+                  textTransform: 'uppercase',
+                  color: '#F8FAFC',
+                }}
+              >
+                {scene.badge || `CHAPTER 0${sceneIndex + 1}`}
+              </span>
+            </div>
+
+            {showModuleNow && (
+              <span
+                style={{
+                  fontFamily: "'JetBrains Mono', monospace",
+                  fontSize: 13,
+                  fontWeight: 600,
+                  color: '#0A0D14',
+                  backgroundColor: moodColor,
+                  padding: '6px 12px',
+                  borderRadius: 999,
+                }}
+              >
+                LIVE SIMULATION
+              </span>
+            )}
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
@@ -554,7 +681,7 @@ export const CinematicExplainerScene: React.FC<Props> = ({
               <span
                 style={{
                   fontFamily: "'JetBrains Mono', monospace",
-                  fontSize: 15,
+                  fontSize: 14,
                   color: 'rgba(255,255,255,0.8)',
                   backgroundColor: 'rgba(10,12,18,0.55)',
                   border: '1px solid rgba(255,255,255,0.16)',
@@ -580,58 +707,63 @@ export const CinematicExplainerScene: React.FC<Props> = ({
           </div>
         </div>
 
-        {/* Center / Lower-Third Editorial Headline + Floating Hero Stat */}
+        {/* Lower-Third Dynamic Editorial Headline + Rolling Stat Counter */}
         <div
           style={{
             display: 'flex',
-            flexDirection: isVertical || isPortraitCard ? 'column' : 'row',
+            flexDirection: isVertical || isPortraitCard || is3dCardBeat ? 'column' : 'row',
             justifyContent: 'space-between',
-            alignItems: isVertical || isPortraitCard ? 'flex-start' : 'flex-end',
-            gap: 24,
-            maxWidth: isPortraitCard ? '54%' : '100%',
+            alignItems: isVertical || isPortraitCard || is3dCardBeat ? 'flex-start' : 'flex-end',
+            gap: 22,
+            maxWidth: isPortraitCard ? '54%' : is3dCardBeat ? '46%' : '100%',
             marginTop: 'auto',
-            marginBottom: isVertical ? 32 : 24,
+            marginBottom: isVertical ? 26 : 18,
           }}
         >
-          <div
-            style={{
-              maxWidth: isPortraitCard ? '100%' : isVertical ? '100%' : '72%',
-              opacity: titleSpring,
-              transform: `translateY(${interpolate(titleSpring, [0, 1], [28, 0])}px)`,
-            }}
-          >
-            <div
-              style={{
-                width: 56,
-                height: 4,
-                borderRadius: 99,
-                backgroundColor: moodColor,
-                marginBottom: 16,
-              }}
+          <div style={{ maxWidth: isPortraitCard || is3dCardBeat || isVertical ? '100%' : '72%' }}>
+            {/* Vox Headline with Sweeping Brush Highlight */}
+            <VoxHighlightedHeadline
+              headline={scene.headline}
+              highlightKeyword={scene.highlightKeyword}
+              moodColor={moodColor}
+              frame={frame}
+              fps={fps}
+              fontSize={
+                showModuleNow
+                  ? isVertical
+                    ? 52
+                    : 52
+                  : isVertical
+                    ? 66
+                    : isSquare
+                      ? 54
+                      : 68
+              }
             />
-            <h1
-              style={{
-                fontFamily: "'Instrument Sans', sans-serif",
-                fontSize: isVertical ? 70 : isSquare ? 58 : 74,
-                fontWeight: 600,
-                lineHeight: 1.03,
-                letterSpacing: '-0.04em',
-                margin: 0,
-                color: '#FFFFFF',
-                textShadow: '0 8px 34px rgba(0, 0, 0, 0.55)',
-              }}
-            >
-              {scene.headline}
-            </h1>
-            {scene.subheadline && (
+
+            {/* Hand-drawn SVG Editorial Accent Underline */}
+            <svg width="240" height="14" viewBox="0 0 240 14" style={{ marginTop: 10, overflow: 'visible' }}>
+              <path
+                d="M 2 9 Q 75 2 155 8 T 236 5"
+                fill="none"
+                stroke={moodColor}
+                strokeWidth="3.5"
+                strokeLinecap="round"
+                pathLength={1}
+                strokeDasharray={1}
+                strokeDashoffset={1 - arrowDraw}
+              />
+            </svg>
+
+            {scene.subheadline && !showModuleNow && (
               <p
                 style={{
-                  fontSize: isVertical ? 28 : 24,
-                  lineHeight: 1.4,
+                  fontSize: isVertical ? 26 : 23,
+                  lineHeight: 1.38,
                   color: 'rgba(248, 250, 252, 0.88)',
-                  marginTop: 14,
+                  marginTop: 8,
                   marginBottom: 0,
-                  textShadow: '0 4px 18px rgba(0, 0, 0, 0.6)',
+                  textShadow: '0 4px 18px rgba(0, 0, 0, 0.65)',
                 }}
               >
                 {scene.subheadline}
@@ -642,23 +774,24 @@ export const CinematicExplainerScene: React.FC<Props> = ({
           {scene.accentMetric && (
             <div
               style={{
-                backgroundColor: 'rgba(10, 12, 18, 0.68)',
-                backdropFilter: 'blur(14px)',
-                border: `1.5px solid ${moodColor}88`,
+                backgroundColor: 'rgba(10, 12, 18, 0.72)',
+                backdropFilter: 'blur(16px)',
+                border: `1.5px solid ${moodColor}99`,
                 borderRadius: 22,
-                padding: isVertical ? '16px 26px' : '18px 30px',
+                padding: isVertical ? '14px 24px' : '16px 28px',
                 display: 'flex',
                 flexDirection: 'column',
-                alignItems: isVertical || isPortraitCard ? 'flex-start' : 'flex-end',
+                alignItems: isVertical || isPortraitCard || is3dCardBeat ? 'flex-start' : 'flex-end',
                 opacity: statSpring,
-                transform: `translateY(${interpolate(statSpring, [0, 1], [22, 0])}px)`,
+                transform: `translateY(${interpolate(statSpring, [0, 1], [24, 0])}px)`,
                 flexShrink: 0,
+                boxShadow: `0 16px 40px rgba(0,0,0,0.45), 0 0 24px ${moodColor}28`,
               }}
             >
               <span
                 style={{
                   fontFamily: "'JetBrains Mono', monospace",
-                  fontSize: 14,
+                  fontSize: 13,
                   letterSpacing: '0.12em',
                   color: 'rgba(255,255,255,0.72)',
                   textTransform: 'uppercase',
@@ -669,26 +802,27 @@ export const CinematicExplainerScene: React.FC<Props> = ({
               <span
                 style={{
                   fontFamily: "'Instrument Sans', sans-serif",
-                  fontSize: isVertical ? 52 : 56,
+                  fontSize: isVertical ? 48 : 52,
                   fontWeight: 600,
                   letterSpacing: '-0.04em',
                   color: '#FFFFFF',
                   lineHeight: 1.05,
-                  marginTop: 4,
+                  marginTop: 3,
                 }}
               >
-                {scene.accentMetric}
+                <AnimatedMetricValue value={scene.accentMetric} progress={statSpring} />
               </span>
             </div>
           )}
         </div>
 
-        {/* Synced Word-by-Word Karaoke Subtitles */}
+        {/* Synced Word-by-Word Karaoke Subtitles + Live Vocal Waveform */}
         {scene.voiceoverScript && (
-          <div style={{ marginBottom: 18 }}>
+          <div style={{ marginBottom: 14 }}>
             <KaraokeSubtitles
               script={scene.voiceoverScript}
               frame={frame}
+              fps={fps}
               durationFrames={sceneDurationFrames}
               accentColor={moodColor}
               isVertical={isVertical}

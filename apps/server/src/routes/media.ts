@@ -14,12 +14,20 @@ const ALLOWED_IMAGE_HOSTS = new Set([
   'image.pollinations.ai',
   'images.pexels.com',
   'cdn.pixabay.com',
+  'fal.media',
+  'v3.fal.media',
 ]);
 
 function isAllowedImageHost(hostname: string): boolean {
   const lower = hostname.toLowerCase();
   if (ALLOWED_IMAGE_HOSTS.has(lower)) return true;
-  if (lower.endsWith('.staticflickr.com') || lower.endsWith('.wikimedia.org')) return true;
+  if (
+    lower.endsWith('.staticflickr.com') ||
+    lower.endsWith('.wikimedia.org') ||
+    lower.endsWith('.fal.media')
+  ) {
+    return true;
+  }
   return false;
 }
 

@@ -414,7 +414,90 @@ export async function synthesizeNeuralVoiceover(
   return null;
 }
 
-/** Enriches a storyboard with real high-res visuals (for cinematic-explainer) + neural voiceover audio */
+/** Optional ₹0 Free Pexels HD Moving Video B-Roll (activates automatically when PEXELS_API_KEY is set) */
+async function searchPexelsVideo(
+  query: string,
+  pexelsApiKey: string,
+  usedUrls: Set<string>
+): Promise<{ videoUrl: string; attribution: string } | null> {
+  if (!pexelsApiKey) return null;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 5000);
+  try {
+    const u = `https://api.pexels.com/videos/search?query=${encodeURIComponent(query)}&per_page=4&orientation=landscape`;
+    const res = await fetch(u, {
+      headers: { Authorization: pexelsApiKey },
+      signal: controller.signal,
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      videos?: Array<{
+        user?: { name?: string };
+        video_files?: Array<{ link?: string; width?: number; file_type?: string }>;
+      }>;
+    };
+    for (const vid of data.videos || []) {
+      const mp4 = (vid.video_files || [])
+        .filter((f) => f.file_type === 'video/mp4' && f.link && (f.width ?? 0) >= 720 && (f.width ?? 0) <= 1920)
+        .sort((a, b) => (b.width ?? 0) - (a.width ?? 0))[0];
+      if (mp4?.link && !usedUrls.has(mp4.link)) {
+        usedUrls.add(mp4.link);
+        return {
+          videoUrl: mp4.link,
+          attribution: `Pexels Video · ${vid.user?.name || 'Creator'}`,
+        };
+      }
+    }
+    return null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Optional ~₹0.25/image Flux Schnell AI Art via fal.ai (activates automatically when FAL_KEY is set) */
+async function generateFalFluxImage(
+  prompt: string,
+  falApiKey: string
+): Promise<ResolvedImage | null> {
+  if (!falApiKey) return null;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 14000);
+  try {
+    const res = await fetch('https://fal.run/fal-ai/flux/schnell', {
+      method: 'POST',
+      headers: {
+        Authorization: `Key ${falApiKey}`,
+        'Content-Type': 'application/json',
+      },
+      signal: controller.signal,
+      body: JSON.stringify({
+        prompt: `${prompt}, cinematic editorial Kurzgesagt and Studio Ghibli digital art illustration, dramatic lighting, ultra sharp, no text, no watermark`,
+        image_size: 'landscape_16_9',
+        num_inference_steps: 4,
+      }),
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as { images?: Array<{ url?: string; width?: number; height?: number }> };
+    const img = data.images?.[0];
+    if (!img?.url) return null;
+    return {
+      rawUrl: img.url,
+      proxiedUrl: wrapProxyUrl(img.url),
+      width: img.width || 1280,
+      height: img.height || 720,
+      imageFit: 'cover',
+      attribution: 'Flux Schnell GenAI',
+    };
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Enriches a storyboard with multi-shot B-roll visuals (optional Pexels MP4 / Flux Schnell AI art / HD photo multi-cuts) + neural voiceover audio */
 export async function enrichStoryboardMedia(
   storyboard: KineStoryboard,
   config: ServerConfig,
@@ -426,25 +509,82 @@ export async function enrichStoryboardMedia(
   let imagesResolved = 0;
   let voiceGenerated = false;
 
-  // Step 1: Resolve unique high-res scene visuals (sequential deduplication, fast parallel queries per scene)
+  // Step 1: Resolve 2 distinct visual shots per scene so the video cuts dynamically every ~3-4s!
   const scenesWithImages = [...storyboard.scenes];
   if (needsImages) {
     for (let i = 0; i < scenesWithImages.length; i++) {
       const sc = scenesWithImages[i];
-      if (sc.imageUrl) {
-        imagesResolved++;
+      if (sc.bRollShots && sc.bRollShots.length > 0) {
+        imagesResolved += sc.bRollShots.length;
         continue;
       }
-      const query = sc.visualQuery || sc.headline;
-      const hit = await resolveVisualForScene(query, storyboard.title, usedUrls);
-      if (hit) {
+
+      const shotQueries = Array.from(
+        new Set(
+          [
+            sc.visualQuery || sc.headline,
+            ...(sc.bRollQueries || []),
+          ]
+            .map((q) => q.trim())
+            .filter(Boolean)
+        )
+      ).slice(0, 2);
+
+      // Ensure at least 2 distinct queries when no procedural cutaway module is active
+      if (shotQueries.length < 2 && (!sc.visualModule || sc.visualModule === 'none')) {
+        shotQueries.push(`${sc.headline.split(/\s+/).slice(0, 3).join(' ')} ${storyboard.title.split(/\s+/).slice(0, 2).join(' ')}`);
+      }
+
+      const resolvedShots: NonNullable<typeof sc.bRollShots> = [];
+
+      for (let sIdx = 0; sIdx < shotQueries.length; sIdx++) {
+        const q = shotQueries[sIdx];
+
+        // 1. Optional ₹0 Free Pexels moving MP4 video B-roll (when PEXELS_API_KEY is configured)
+        if (config.pexelsApiKey && sIdx === 0) {
+          const pex = await searchPexelsVideo(q, config.pexelsApiKey, usedUrls);
+          if (pex) {
+            resolvedShots.push({ videoUrl: pex.videoUrl, imageFit: 'cover', attribution: pex.attribution });
+            imagesResolved++;
+            continue;
+          }
+        }
+
+        // 2. Optional ~₹0.25/image Flux Schnell GenAI illustration (when FAL_KEY is configured)
+        if (config.falApiKey && sc.visualPrompt && sIdx === 0) {
+          const flux = await generateFalFluxImage(sc.visualPrompt, config.falApiKey);
+          if (flux) {
+            resolvedShots.push({
+              imageUrl: flux.proxiedUrl,
+              imageFit: flux.imageFit,
+              attribution: flux.attribution,
+            });
+            imagesResolved++;
+            continue;
+          }
+        }
+
+        // 3. ₹0 Default: Exact Wikipedia Subject + Openverse HD Multi-Shot Photography
+        const hit = await resolveVisualForScene(q, storyboard.title, usedUrls);
+        if (hit) {
+          resolvedShots.push({
+            imageUrl: hit.proxiedUrl,
+            imageFit: hit.imageFit,
+            attribution: hit.attribution,
+          });
+          imagesResolved++;
+        }
+      }
+
+      if (resolvedShots.length > 0) {
         scenesWithImages[i] = {
           ...sc,
-          imageUrl: hit.proxiedUrl,
-          imageFit: hit.imageFit,
-          imageAttribution: hit.attribution,
+          imageUrl: resolvedShots[0].imageUrl || sc.imageUrl,
+          videoUrl: resolvedShots[0].videoUrl || sc.videoUrl,
+          imageFit: resolvedShots[0].imageFit || sc.imageFit,
+          imageAttribution: resolvedShots[0].attribution || sc.imageAttribution,
+          bRollShots: resolvedShots,
         };
-        imagesResolved++;
       }
     }
   }

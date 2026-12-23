@@ -45,6 +45,34 @@ export type MusicMood = z.infer<typeof MusicMoodSchema>;
 export const VoiceNameSchema = z.enum(['Kore', 'Charon', 'Puck', 'Aoede', 'Fenrir']);
 export type VoiceName = z.infer<typeof VoiceNameSchema>;
 
+export const VisualModuleSchema = z.enum([
+  'none',
+  'india-seasons-map',
+  'nuclear-fission',
+  'jet-turbine',
+  'orbital-cosmos',
+  'heartbeat-flow',
+  'kinetic-stat-stage',
+]);
+export type VisualModule = z.infer<typeof VisualModuleSchema>;
+
+export const TransitionStyleSchema = z.enum([
+  'whip-pan',
+  'zoom-punch',
+  'light-leak',
+  'crossfade',
+]);
+export type TransitionStyle = z.infer<typeof TransitionStyleSchema>;
+
+export const BRollShotSchema = z.object({
+  imageUrl: z.string().optional(),
+  videoUrl: z.string().optional(),
+  imageFit: z.enum(['cover', 'portrait-card']).optional(),
+  caption: z.string().optional(),
+  attribution: z.string().optional(),
+});
+export type BRollShot = z.infer<typeof BRollShotSchema>;
+
 export const ThemeIdSchema = z.enum([
   'warm-cream',
   'swiss-paper',
@@ -219,12 +247,18 @@ export const KineSceneSchema = z.object({
   callout: z.string().optional(),
   sourceLabel: z.string().optional(),
 
-  // cinematic-explainer (AI Visuals + Ken Burns Camera + Atmospheric VFX + Neural Voiceover)
+  // cinematic-explainer (Multi-Beat Vox Cinema + Moving B-Roll + Procedural Modules + Neural Voiceover)
   visualQuery: z.string().optional(),
+  bRollQueries: z.array(z.string()).optional(),
+  bRollShots: z.array(BRollShotSchema).optional(),
   visualPrompt: z.string().optional(),
   imageUrl: z.string().optional(),
+  videoUrl: z.string().optional(),
   imageFit: z.enum(['cover', 'portrait-card']).optional(),
   imageAttribution: z.string().optional(),
+  visualModule: VisualModuleSchema.optional(),
+  highlightKeyword: z.string().optional(),
+  transitionStyle: TransitionStyleSchema.optional(),
   cameraMotion: CameraMotionSchema.optional(),
   atmosphere: AtmosphereVfxSchema.optional(),
   moodColor: z.string().optional(),
@@ -417,6 +451,16 @@ function sanitizeMotionStage(rawStage: unknown): MotionStage | undefined {
 
 const VALID_CAMERAS = new Set(['zoom-in', 'zoom-out', 'pan-left', 'pan-right', 'drift-up']);
 const VALID_ATMOSPHERES = new Set(['none', 'rain', 'sunbeams', 'snow', 'embers', 'petals', 'stars', 'bokeh']);
+const VALID_MODULES = new Set([
+  'none',
+  'india-seasons-map',
+  'nuclear-fission',
+  'jet-turbine',
+  'orbital-cosmos',
+  'heartbeat-flow',
+  'kinetic-stat-stage',
+]);
+const VALID_TRANSITIONS = new Set(['whip-pan', 'zoom-punch', 'light-leak', 'crossfade']);
 
 export function normalizeStoryboard(
   raw: unknown,
@@ -438,11 +482,20 @@ export function normalizeStoryboard(
     const cameraMotion = VALID_CAMERAS.has(rawCam) ? (rawCam as CameraMotion) : undefined;
     const rawAtmo = typeof scene.atmosphere === 'string' ? scene.atmosphere.toLowerCase().trim() : '';
     const atmosphere = VALID_ATMOSPHERES.has(rawAtmo) ? (rawAtmo as AtmosphereVfx) : undefined;
+    const rawMod = typeof scene.visualModule === 'string' ? scene.visualModule.toLowerCase().trim() : '';
+    const visualModule = VALID_MODULES.has(rawMod) ? (rawMod as VisualModule) : undefined;
+    const rawTrans = typeof scene.transitionStyle === 'string' ? scene.transitionStyle.toLowerCase().trim() : '';
+    const transitionStyle = VALID_TRANSITIONS.has(rawTrans) ? (rawTrans as TransitionStyle) : undefined;
 
     return {
       ...scene,
       cameraMotion,
       atmosphere,
+      visualModule,
+      transitionStyle,
+      bRollQueries: Array.isArray(scene.bRollQueries)
+        ? scene.bRollQueries.filter((q): q is string => typeof q === 'string' && q.trim().length > 0).slice(0, 3)
+        : undefined,
       motionStage: sanitizeMotionStage(scene.motionStage),
       id: typeof scene.id === 'string' && scene.id.trim() ? scene.id : `scene-${idx + 1}`,
       durationSec,

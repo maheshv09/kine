@@ -27,9 +27,10 @@ export const TEMPLATE_CATALOG: TemplateCatalogItem[] = [
       scenes: [
         {
           id: 'ind-summer',
-          durationSec: 5.5,
+          durationSec: 6.5,
           badge: '01 · SUMMER (MAR – MAY)',
           headline: 'Golden Heat Across the Plains',
+          highlightKeyword: 'Heat',
           subheadline:
             'Intense solar heating builds a low-pressure thermal engine across Rajasthan and central India.',
           voiceoverScript:
@@ -37,6 +38,7 @@ export const TEMPLATE_CATALOG: TemplateCatalogItem[] = [
           accentMetric: '45°C',
           accentMetricLabel: 'PEAK SUMMER',
           visualQuery: 'Thar Desert Rajasthan',
+          visualModule: 'india-seasons-map',
           imageUrl:
             '/api/media/image?url=https%3A%2F%2Fthumb.wikimedia.org%2Fwikipedia%2Fcommons%2Fthumb%2F9%2F92%2FThar_desert_Rajasthan_India.jpg%2F1280px-Thar_desert_Rajasthan_India.jpg',
           imageFit: 'cover',
@@ -46,9 +48,10 @@ export const TEMPLATE_CATALOG: TemplateCatalogItem[] = [
         },
         {
           id: 'ind-monsoon',
-          durationSec: 5.5,
+          durationSec: 6.5,
           badge: '02 · MONSOON (JUN – SEP)',
           headline: 'The Southwest Monsoon Arrives',
+          highlightKeyword: 'Monsoon',
           subheadline:
             'Moisture-laden ocean winds strike the Western Ghats, delivering over 75% of India’s annual rainfall.',
           voiceoverScript:
@@ -56,6 +59,7 @@ export const TEMPLATE_CATALOG: TemplateCatalogItem[] = [
           accentMetric: '75%',
           accentMetricLabel: 'ANNUAL RAINFALL',
           visualQuery: 'Kerala monsoon clouds hills',
+          visualModule: 'india-seasons-map',
           imageUrl:
             '/api/media/image?url=https%3A%2F%2Flive.staticflickr.com%2F3756%2F9421742217_bfefed0982_b.jpg',
           imageFit: 'cover',
@@ -65,9 +69,10 @@ export const TEMPLATE_CATALOG: TemplateCatalogItem[] = [
         },
         {
           id: 'ind-winter',
-          durationSec: 5.5,
+          durationSec: 6.5,
           badge: '03 · WINTER (DEC – FEB)',
           headline: 'Himalayan Snow & Crisp Skies',
+          highlightKeyword: 'Himalayan',
           subheadline:
             'Cool dry winds sweep south while fresh snowfall blankets Kashmir, Himachal, and Uttarakhand.',
           voiceoverScript:
@@ -75,6 +80,7 @@ export const TEMPLATE_CATALOG: TemplateCatalogItem[] = [
           accentMetric: '-5°C',
           accentMetricLabel: 'HIMALAYAN PEAKS',
           visualQuery: 'Kashmir Himalayas winter snow',
+          visualModule: 'india-seasons-map',
           imageUrl:
             '/api/media/image?url=https%3A%2F%2Fthumb.wikimedia.org%2Fwikipedia%2Fcommons%2Fthumb%2Fb%2Fb7%2FKashmir%252C_aerial_view_of_snow-clad_mountains_-_20170201_161036.jpg%2F1280px-Kashmir%252C_aerial_view_of_snow-clad_mountains_-_20170201_161036.jpg',
           imageFit: 'cover',

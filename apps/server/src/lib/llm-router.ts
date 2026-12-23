@@ -60,9 +60,20 @@ EACH SCENE MUST INCLUDE:
 
 TEMPLATE-SPECIFIC VISUAL DATA (REQUIRED IN EVERY SCENE):
 
-0. If templateId === "cinematic-explainer" (DEFAULT CINEMATIC DOCUMENTARY + AI VOICE):
+0. If templateId === "cinematic-explainer" (DEFAULT MULTI-BEAT VOX CINEMA + PROCEDURAL CUTAWAYS + AI VOICE):
    Include in EVERY scene:
-   - "visualQuery": concrete 2–4 word photographic subject search term (CRITICAL: use real, famous, photographable subjects, places, or people — e.g. "Thar Desert Rajasthan", "Kerala monsoon rain clouds", "Kashmir Himalayas snow", "Virat Kohli batting", "Sachin Tendulkar cricket", "MS Dhoni cricket", "Nuclear power plant", "Jet engine aircraft", "Mustard fields Punjab" — NEVER vague abstract words!)
+   - "visualQuery": concrete 2–4 word photographic subject search term for Beat 1 (e.g. "Thar Desert Rajasthan", "Kerala monsoon rain clouds", "Kashmir Himalayas snow", "Virat Kohli", "Sachin Tendulkar", "MS Dhoni", "Nuclear power plant", "Turbofan jet engine")
+   - "bRollQueries": array of 1–2 ADDITIONAL distinct 2–4 word visual queries for rapid B-roll cuts inside the same scene (e.g. ["Rajasthan sand dunes", "Indian summer sunset"] or ["Nuclear cooling tower", "Electricity power grid"]) so the camera cuts dynamically every 3–4 seconds instead of holding one static image!
+   - "highlightKeyword": 1 bold word from "headline" to sweep with an animated Vox highlighter brush
+   - "visualModule": choose a LIVE 60FPS HAND-CRAFTED PROCEDURAL SIMULATION CUTAWAY whenever it elevates the scene! Choose strictly from:
+     * "india-seasons-map" (for Indian seasons, monsoon winds, Indian climate/geography!)
+     * "nuclear-fission" (for nuclear reactors, uranium fission, nuclear power, atoms!)
+     * "jet-turbine" (for jet engines, turbines, aviation, propulsion!)
+     * "orbital-cosmos" (for space, black holes, gravity, planets, astronomy!)
+     * "heartbeat-flow" (for human heart, blood circulation, biology, electricity/fluid waves!)
+     * "kinetic-stat-stage" (for dramatic big-number milestones, sports records, finance stats!)
+     * "none" (when pure multi-shot B-roll cinema photography is best)
+     TIP: Use a matching "visualModule" on at least 1–2 scenes of any science/geography/tech explainer so real photography cuts directly into a live 60fps animated cutaway simulation!
    - "visualPrompt": 1-sentence vivid visual description of the scene
    - "cameraMotion": vary across scenes! Choose from "zoom-in" | "zoom-out" | "pan-left" | "pan-right" | "drift-up"
    - "atmosphere": match the exact scene mood! Choose from:
