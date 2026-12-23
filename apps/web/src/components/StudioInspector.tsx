@@ -1,0 +1,709 @@
+import React, { useState } from 'react';
+import { motion } from 'framer-motion';
+import { Layers, Mic, Palette, Plus, Trash2 } from 'lucide-react';
+import {
+  TEMPLATE_LIST,
+  THEME_LIST,
+  type AspectRatio,
+  type KineScene,
+  type KineStoryboard,
+  type Pacing,
+  type TemplateId,
+} from '@kine/shared';
+import { VoiceoverPanel } from './VoiceoverPanel';
+
+interface StudioInspectorProps {
+  storyboard: KineStoryboard;
+  activeSceneIndex: number;
+  onUpdateStoryboard: (updater: (prev: KineStoryboard) => KineStoryboard) => void;
+  voiceoverUrl: string | null;
+  voiceoverLabel: string | null;
+  onSetVoiceover: (url: string | null, label: string | null) => void;
+  onSeekToFrame: (frame: number) => void;
+}
+
+type InspectorTab = 'scene' | 'style' | 'audio';
+
+export const StudioInspector: React.FC<StudioInspectorProps> = ({
+  storyboard,
+  activeSceneIndex,
+  onUpdateStoryboard,
+  voiceoverUrl,
+  voiceoverLabel,
+  onSetVoiceover,
+  onSeekToFrame,
+}) => {
+  const [tab, setTab] = useState<InspectorTab>('scene');
+  const scene = storyboard.scenes[activeSceneIndex] || storyboard.scenes[0];
+
+  const updateActiveScene = (patch: Partial<KineScene>) => {
+    onUpdateStoryboard((prev) => ({
+      ...prev,
+      scenes: prev.scenes.map((s, idx) =>
+        idx === activeSceneIndex ? { ...s, ...patch } : s
+      ),
+    }));
+  };
+
+  const tabs: Array<{ id: InspectorTab; label: string; icon: React.ReactNode }> = [
+    { id: 'scene', label: 'Scene', icon: <Layers className="h-3.5 w-3.5" /> },
+    { id: 'style', label: 'Style', icon: <Palette className="h-3.5 w-3.5" /> },
+    { id: 'audio', label: 'Audio & VO', icon: <Mic className="h-3.5 w-3.5" /> },
+  ];
+
+  return (
+    <aside className="flex h-full flex-col border-l border-[#E6E1D8] bg-[#FAF8F4]">
+      {/* Top Zero-Credit Header + Spring Tabs */}
+      <div className="border-b border-[#E6E1D8] px-4 pt-3 pb-3">
+        <div className="mb-2.5 flex items-center justify-between">
+          <span className="font-display text-sm font-semibold text-[#111113]">
+            Quick Editor
+          </span>
+          <span className="font-mono-code rounded-full bg-[#15803D]/10 px-2 py-0.5 text-[10px] font-medium text-[#15803D]">
+            0 LLM CREDITS · LIVE
+          </span>
+        </div>
+
+        <div className="grid grid-cols-3 gap-1 rounded-xl border border-[#E6E1D8] bg-[#F2EFE9] p-1">
+          {tabs.map((t) => {
+            const active = tab === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setTab(t.id)}
+                className={`relative flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-medium transition-colors ${
+                  active ? 'text-[#111113]' : 'text-[#635F59] hover:text-[#111113]'
+                }`}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="inspectorTabPill"
+                    transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+                    className="absolute inset-0 rounded-lg bg-white shadow-xs"
+                  />
+                )}
+                <span className="relative z-10 flex items-center gap-1.5">
+                  {t.icon}
+                  {t.label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Scrollable Inspector Body */}
+      <div className="flex-1 overflow-y-auto px-4 py-4">
+        {tab === 'scene' && scene && (
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-2.5">
+              <div>
+                <label className="font-mono-code block text-[10px] uppercase tracking-wider text-[#635F59]">
+                  Eyebrow Badge
+                </label>
+                <input
+                  type="text"
+                  value={scene.badge || ''}
+                  onChange={(e) => updateActiveScene({ badge: e.target.value })}
+                  className="mt-1 w-full rounded-xl border border-[#E6E1D8] bg-white px-3 py-2 text-xs text-[#111113] outline-none focus:border-[#111113]"
+                />
+              </div>
+              <div>
+                <label className="font-mono-code block text-[10px] uppercase tracking-wider text-[#635F59]">
+                  Duration ({scene.durationSec.toFixed(1)}s)
+                </label>
+                <input
+                  type="range"
+                  min={2}
+                  max={10}
+                  step={0.5}
+                  value={scene.durationSec}
+                  onChange={(e) => updateActiveScene({ durationSec: Number(e.target.value) })}
+                  className="mt-3 w-full accent-[#111113]"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="font-mono-code block text-[10px] uppercase tracking-wider text-[#635F59]">
+                Headline
+              </label>
+              <input
+                type="text"
+                value={scene.headline}
+                onChange={(e) => updateActiveScene({ headline: e.target.value })}
+                className="mt-1 w-full rounded-xl border border-[#E6E1D8] bg-white px-3 py-2 text-xs font-medium text-[#111113] outline-none focus:border-[#111113]"
+              />
+            </div>
+
+            <div>
+              <label className="font-mono-code block text-[10px] uppercase tracking-wider text-[#635F59]">
+                Subheadline
+              </label>
+              <textarea
+                rows={2}
+                value={scene.subheadline || ''}
+                onChange={(e) => updateActiveScene({ subheadline: e.target.value })}
+                className="mt-1 w-full resize-none rounded-xl border border-[#E6E1D8] bg-white px-3 py-2 text-xs text-[#111113] outline-none focus:border-[#111113]"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              <div>
+                <label className="font-mono-code block text-[10px] uppercase tracking-wider text-[#635F59]">
+                  Hero Stat / Metric
+                </label>
+                <input
+                  type="text"
+                  value={scene.accentMetric || ''}
+                  onChange={(e) => updateActiveScene({ accentMetric: e.target.value })}
+                  placeholder="e.g. 520M+"
+                  className="mt-1 w-full rounded-xl border border-[#E6E1D8] bg-white px-3 py-2 text-xs text-[#111113] outline-none focus:border-[#111113]"
+                />
+              </div>
+              <div>
+                <label className="font-mono-code block text-[10px] uppercase tracking-wider text-[#635F59]">
+                  Metric Label
+                </label>
+                <input
+                  type="text"
+                  value={scene.accentMetricLabel || ''}
+                  onChange={(e) => updateActiveScene({ accentMetricLabel: e.target.value })}
+                  placeholder="e.g. DAILY TXNS"
+                  className="mt-1 w-full rounded-xl border border-[#E6E1D8] bg-white px-3 py-2 text-xs text-[#111113] outline-none focus:border-[#111113]"
+                />
+              </div>
+            </div>
+
+            {/* Template-Specific Live Data Editors */}
+            {storyboard.templateId === 'system-explainer' && (
+              <div className="space-y-3 border-t border-[#E6E1D8] pt-4">
+                <div className="flex items-center justify-between">
+                  <span className="font-mono-code text-[10px] font-semibold uppercase tracking-wider text-[#635F59]">
+                    Architecture Nodes
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const nodes = [...(scene.nodes || [])];
+                      if (nodes.length >= 4) return;
+                      const id = `n${Date.now().toString(36)}`;
+                      nodes.push({ id, label: 'New Service', sublabel: 'Worker', kind: 'service' });
+                      updateActiveScene({ nodes });
+                    }}
+                    className="inline-flex items-center gap-1 rounded-full border border-[#E6E1D8] bg-white px-2 py-0.5 text-[11px] font-medium hover:bg-[#F2EFE9]"
+                  >
+                    <Plus className="h-3 w-3" /> Add Node
+                  </button>
+                </div>
+
+                {(scene.nodes || []).map((node, nIdx) => (
+                  <div
+                    key={node.id}
+                    className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-1.5 rounded-xl border border-[#E6E1D8] bg-white p-2"
+                  >
+                    <input
+                      type="text"
+                      name={`node-label-${nIdx}`}
+                      value={node.label}
+                      onChange={(e) => {
+                        const nodes = (scene.nodes || []).map((n, i) =>
+                          i === nIdx ? { ...n, label: e.target.value } : n
+                        );
+                        updateActiveScene({ nodes });
+                      }}
+                      placeholder="Node Name"
+                      className="min-w-0 rounded-lg bg-[#FAF8F4] px-2 py-1 text-xs outline-none focus:ring-1 focus:ring-[#111113]"
+                    />
+                    <input
+                      type="text"
+                      name={`node-sublabel-${nIdx}`}
+                      value={node.sublabel || ''}
+                      onChange={(e) => {
+                        const nodes = (scene.nodes || []).map((n, i) =>
+                          i === nIdx ? { ...n, sublabel: e.target.value } : n
+                        );
+                        updateActiveScene({ nodes });
+                      }}
+                      placeholder="Protocol"
+                      className="min-w-0 rounded-lg bg-[#FAF8F4] px-2 py-1 text-xs outline-none focus:ring-1 focus:ring-[#111113]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const nodes = (scene.nodes || []).filter((_, i) => i !== nIdx);
+                        updateActiveScene({ nodes });
+                      }}
+                      className="shrink-0 p-1 text-[#635F59] hover:text-[#E04F33]"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ))}
+
+                <div>
+                  <label className="font-mono-code block text-[10px] uppercase tracking-wider text-[#635F59]">
+                    Code / Payload Footer
+                  </label>
+                  <input
+                    type="text"
+                    value={scene.codeSnippet || ''}
+                    onChange={(e) => updateActiveScene({ codeSnippet: e.target.value })}
+                    className="font-mono-code mt-1 w-full rounded-xl border border-[#E6E1D8] bg-white px-3 py-2 text-[11px] text-[#111113] outline-none focus:border-[#111113]"
+                  />
+                </div>
+              </div>
+            )}
+
+            {storyboard.templateId === 'kinetic-data-chart' && (
+              <div className="space-y-3 border-t border-[#E6E1D8] pt-4">
+                <div className="flex items-center justify-between">
+                  <span className="font-mono-code text-[10px] font-semibold uppercase tracking-wider text-[#635F59]">
+                    Chart Data Points
+                  </span>
+                  <div className="flex items-center gap-1">
+                    {(['bar', 'line'] as const).map((ct) => (
+                      <button
+                        key={ct}
+                        type="button"
+                        onClick={() => updateActiveScene({ chartType: ct })}
+                        className={`rounded-md px-2 py-0.5 text-[11px] font-medium uppercase ${
+                          (scene.chartType || 'bar') === ct
+                            ? 'bg-[#111113] text-[#FAF8F4]'
+                            : 'bg-white text-[#635F59]'
+                        }`}
+                      >
+                        {ct}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {(scene.chartData || []).map((datum, dIdx) => (
+                  <div
+                    key={`${datum.label}-${dIdx}`}
+                    className="grid grid-cols-[1fr_72px_72px] gap-1.5 rounded-xl border border-[#E6E1D8] bg-white p-2"
+                  >
+                    <input
+                      type="text"
+                      value={datum.label}
+                      onChange={(e) => {
+                        const chartData = (scene.chartData || []).map((d, i) =>
+                          i === dIdx ? { ...d, label: e.target.value } : d
+                        );
+                        updateActiveScene({ chartData });
+                      }}
+                      className="rounded-lg bg-[#FAF8F4] px-2 py-1 text-xs outline-none"
+                    />
+                    <input
+                      type="number"
+                      value={datum.value}
+                      onChange={(e) => {
+                        const val = Number(e.target.value) || 0;
+                        const chartData = (scene.chartData || []).map((d, i) =>
+                          i === dIdx ? { ...d, value: val, displayValue: `${val}${scene.unit || ''}` } : d
+                        );
+                        updateActiveScene({ chartData });
+                      }}
+                      className="font-mono-code rounded-lg bg-[#FAF8F4] px-2 py-1 text-xs outline-none"
+                    />
+                    <input
+                      type="text"
+                      value={datum.displayValue || ''}
+                      onChange={(e) => {
+                        const chartData = (scene.chartData || []).map((d, i) =>
+                          i === dIdx ? { ...d, displayValue: e.target.value } : d
+                        );
+                        updateActiveScene({ chartData });
+                      }}
+                      placeholder="Label"
+                      className="font-mono-code rounded-lg bg-[#FAF8F4] px-2 py-1 text-xs outline-none"
+                    />
+                  </div>
+                ))}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    const chartData = [...(scene.chartData || [])];
+                    chartData.push({ label: 'Next', value: 100, displayValue: '100', highlight: true });
+                    updateActiveScene({ chartData });
+                  }}
+                  className="inline-flex items-center gap-1 rounded-full border border-[#E6E1D8] bg-white px-2.5 py-1 text-xs font-medium hover:bg-[#F2EFE9]"
+                >
+                  <Plus className="h-3 w-3" /> Add Bar / Point
+                </button>
+              </div>
+            )}
+
+            {storyboard.templateId === 'story-timeline' && (
+              <div className="space-y-3 border-t border-[#E6E1D8] pt-4">
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="font-mono-code block text-[10px] uppercase text-[#635F59]">
+                      Focal Year
+                    </label>
+                    <input
+                      type="text"
+                      value={scene.year || ''}
+                      onChange={(e) => updateActiveScene({ year: e.target.value })}
+                      className="mt-1 w-full rounded-xl border border-[#E6E1D8] bg-white px-3 py-1.5 text-xs outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="font-mono-code block text-[10px] uppercase text-[#635F59]">
+                      Era Label
+                    </label>
+                    <input
+                      type="text"
+                      value={scene.eraLabel || ''}
+                      onChange={(e) => updateActiveScene({ eraLabel: e.target.value })}
+                      className="mt-1 w-full rounded-xl border border-[#E6E1D8] bg-white px-3 py-1.5 text-xs outline-none"
+                    />
+                  </div>
+                </div>
+                {(scene.milestones || []).map((m, mIdx) => (
+                  <div key={mIdx} className="space-y-1.5 rounded-xl border border-[#E6E1D8] bg-white p-2.5">
+                    <div className="grid grid-cols-[80px_1fr] gap-1.5">
+                      <input
+                        type="text"
+                        value={m.year}
+                        onChange={(e) => {
+                          const milestones = (scene.milestones || []).map((item, i) =>
+                            i === mIdx ? { ...item, year: e.target.value } : item
+                          );
+                          updateActiveScene({ milestones });
+                        }}
+                        className="font-mono-code rounded-lg bg-[#FAF8F4] px-2 py-1 text-xs outline-none"
+                      />
+                      <input
+                        type="text"
+                        value={m.title}
+                        onChange={(e) => {
+                          const milestones = (scene.milestones || []).map((item, i) =>
+                            i === mIdx ? { ...item, title: e.target.value } : item
+                          );
+                          updateActiveScene({ milestones });
+                        }}
+                        className="rounded-lg bg-[#FAF8F4] px-2 py-1 text-xs font-medium outline-none"
+                      />
+                    </div>
+                    <input
+                      type="text"
+                      value={m.detail}
+                      onChange={(e) => {
+                        const milestones = (scene.milestones || []).map((item, i) =>
+                          i === mIdx ? { ...item, detail: e.target.value } : item
+                        );
+                        updateActiveScene({ milestones });
+                      }}
+                      className="w-full rounded-lg bg-[#FAF8F4] px-2 py-1 text-xs text-[#635F59] outline-none"
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {storyboard.templateId === 'viral-hook-reel' && (
+              <div className="space-y-3 border-t border-[#E6E1D8] pt-4">
+                <div>
+                  <label className="font-mono-code block text-[10px] uppercase text-[#635F59]">
+                    Kinetic Slam Words (space-separated)
+                  </label>
+                  <input
+                    type="text"
+                    value={(scene.kineticWords || []).join(' ')}
+                    onChange={(e) =>
+                      updateActiveScene({
+                        kineticWords: e.target.value.split(/\s+/).filter(Boolean),
+                      })
+                    }
+                    className="mt-1 w-full rounded-xl border border-[#E6E1D8] bg-white px-3 py-2 text-xs font-semibold uppercase outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="font-mono-code block text-[10px] uppercase text-[#635F59]">
+                    Highlighted Accent Words
+                  </label>
+                  <input
+                    type="text"
+                    value={(scene.highlightWords || []).join(' ')}
+                    onChange={(e) =>
+                      updateActiveScene({
+                        highlightWords: e.target.value.split(/\s+/).filter(Boolean),
+                      })
+                    }
+                    className="mt-1 w-full rounded-xl border border-[#E6E1D8] bg-white px-3 py-2 text-xs uppercase outline-none"
+                  />
+                </div>
+              </div>
+            )}
+
+            {storyboard.templateId === 'versus-battle' && (
+              <div className="space-y-3 border-t border-[#E6E1D8] pt-4">
+                <div className="grid grid-cols-2 gap-2">
+                  <input
+                    type="text"
+                    value={scene.leftSide?.name || ''}
+                    onChange={(e) =>
+                      updateActiveScene({
+                        leftSide: {
+                          ...(scene.leftSide || { pros: [] }),
+                          name: e.target.value,
+                        },
+                      })
+                    }
+                    placeholder="Left Contender"
+                    className="rounded-xl border border-[#E6E1D8] bg-white px-2.5 py-1.5 text-xs font-medium outline-none"
+                  />
+                  <input
+                    type="text"
+                    value={scene.rightSide?.name || ''}
+                    onChange={(e) =>
+                      updateActiveScene({
+                        rightSide: {
+                          ...(scene.rightSide || { pros: [] }),
+                          name: e.target.value,
+                        },
+                      })
+                    }
+                    placeholder="Right Contender"
+                    className="rounded-xl border border-[#E6E1D8] bg-white px-2.5 py-1.5 text-xs font-medium outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="font-mono-code block text-[10px] uppercase text-[#635F59]">
+                    Final Verdict Stamp
+                  </label>
+                  <input
+                    type="text"
+                    value={scene.verdict || ''}
+                    onChange={(e) => updateActiveScene({ verdict: e.target.value })}
+                    className="mt-1 w-full rounded-xl border border-[#E6E1D8] bg-white px-3 py-2 text-xs outline-none"
+                  />
+                </div>
+              </div>
+            )}
+
+            {storyboard.templateId === 'product-launch' && (
+              <div className="space-y-3 border-t border-[#E6E1D8] pt-4">
+                <div>
+                  <label className="font-mono-code block text-[10px] uppercase text-[#635F59]">
+                    Window Mockup Hero Metric
+                  </label>
+                  <input
+                    type="text"
+                    value={scene.uiMockup?.heroMetric || ''}
+                    onChange={(e) =>
+                      updateActiveScene({
+                        uiMockup: {
+                          ...(scene.uiMockup || { windowTitle: 'Kine', features: [] }),
+                          heroMetric: e.target.value,
+                        },
+                      })
+                    }
+                    className="mt-1 w-full rounded-xl border border-[#E6E1D8] bg-white px-3 py-2 text-xs font-semibold outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="font-mono-code block text-[10px] uppercase text-[#635F59]">
+                    CTA Pill Text
+                  </label>
+                  <input
+                    type="text"
+                    value={scene.uiMockup?.ctaLabel || ''}
+                    onChange={(e) =>
+                      updateActiveScene({
+                        uiMockup: {
+                          ...(scene.uiMockup || { windowTitle: 'Kine', features: [] }),
+                          ctaLabel: e.target.value,
+                        },
+                      })
+                    }
+                    placeholder="Open Studio →"
+                    className="mt-1 w-full rounded-xl border border-[#E6E1D8] bg-white px-3 py-2 text-xs outline-none"
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {tab === 'style' && (
+          <div className="space-y-5">
+            {/* Aspect Ratio */}
+            <div>
+              <label className="font-mono-code block text-[10px] font-semibold uppercase tracking-wider text-[#635F59]">
+                Aspect Ratio
+              </label>
+              <div className="mt-2 grid grid-cols-3 gap-2">
+                {(
+                  [
+                    { id: '16:9', sub: 'YouTube' },
+                    { id: '9:16', sub: 'Reels / Shorts' },
+                    { id: '1:1', sub: 'LinkedIn / X' },
+                  ] as Array<{ id: AspectRatio; sub: string }>
+                ).map((ar) => (
+                  <button
+                    key={ar.id}
+                    type="button"
+                    onClick={() =>
+                      onUpdateStoryboard((prev) => ({ ...prev, aspectRatio: ar.id }))
+                    }
+                    className={`rounded-xl border px-2.5 py-2 text-center transition-all ${
+                      storyboard.aspectRatio === ar.id
+                        ? 'border-[#111113] bg-[#111113] text-[#FAF8F4]'
+                        : 'border-[#E6E1D8] bg-white text-[#111113] hover:bg-[#F2EFE9]'
+                    }`}
+                  >
+                    <div className="font-mono-code text-xs font-semibold">{ar.id}</div>
+                    <div className="text-[10px] opacity-75">{ar.sub}</div>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* 4 Studio Color Themes */}
+            <div>
+              <label className="font-mono-code block text-[10px] font-semibold uppercase tracking-wider text-[#635F59]">
+                Studio Color Theme (1-Click Re-Skin)
+              </label>
+              <div className="mt-2 space-y-2">
+                {THEME_LIST.map((theme) => {
+                  const active = storyboard.themeId === theme.id;
+                  return (
+                    <button
+                      key={theme.id}
+                      type="button"
+                      onClick={() =>
+                        onUpdateStoryboard((prev) => ({ ...prev, themeId: theme.id }))
+                      }
+                      className={`flex w-full items-center justify-between rounded-2xl border p-3 text-left transition-all ${
+                        active
+                          ? 'border-[#111113] bg-white shadow-xs'
+                          : 'border-[#E6E1D8] bg-white/60 hover:bg-white'
+                      }`}
+                    >
+                      <div>
+                        <div className="text-xs font-semibold text-[#111113]">{theme.name}</div>
+                        <div className="text-[11px] text-[#635F59]">{theme.tagline}</div>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        {theme.swatches.map((hex) => (
+                          <span
+                            key={hex}
+                            className="h-4 w-4 rounded-full border border-black/15"
+                            style={{ backgroundColor: hex }}
+                          />
+                        ))}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Template Switcher */}
+            <div>
+              <label className="font-mono-code block text-[10px] font-semibold uppercase tracking-wider text-[#635F59]">
+                Layout Template
+              </label>
+              <select
+                value={storyboard.templateId}
+                onChange={(e) =>
+                  onUpdateStoryboard((prev) => ({
+                    ...prev,
+                    templateId: e.target.value as TemplateId,
+                  }))
+                }
+                className="mt-1.5 w-full rounded-xl border border-[#E6E1D8] bg-white px-3 py-2.5 text-xs font-medium text-[#111113] outline-none focus:border-[#111113]"
+              >
+                {TEMPLATE_LIST.map((tpl) => (
+                  <option key={tpl.id} value={tpl.id}>
+                    {tpl.name} ({tpl.styleReference})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Spring Motion Pacing */}
+            <div>
+              <label className="font-mono-code block text-[10px] font-semibold uppercase tracking-wider text-[#635F59]">
+                Motion Pacing
+              </label>
+              <div className="mt-2 grid grid-cols-3 gap-1.5">
+                {(['snappy', 'balanced', 'cinematic'] as Pacing[]).map((p) => (
+                  <button
+                    key={p}
+                    type="button"
+                    onClick={() => onUpdateStoryboard((prev) => ({ ...prev, pacing: p }))}
+                    className={`rounded-xl border py-2 text-xs font-medium capitalize ${
+                      storyboard.pacing === p
+                        ? 'border-[#111113] bg-[#111113] text-[#FAF8F4]'
+                        : 'border-[#E6E1D8] bg-white text-[#635F59] hover:text-[#111113]'
+                    }`}
+                  >
+                    {p}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Brand Tag & Surface Texture Toggles */}
+            <div className="space-y-3 rounded-2xl border border-[#E6E1D8] bg-white p-3.5">
+              <div>
+                <label className="font-mono-code block text-[10px] uppercase text-[#635F59]">
+                  Corner Brand Wordmark
+                </label>
+                <input
+                  type="text"
+                  value={storyboard.brandTag || ''}
+                  onChange={(e) =>
+                    onUpdateStoryboard((prev) => ({ ...prev, brandTag: e.target.value }))
+                  }
+                  className="mt-1 w-full rounded-lg border border-[#E6E1D8] bg-[#FAF8F4] px-2.5 py-1.5 text-xs outline-none focus:border-[#111113]"
+                />
+              </div>
+
+              <label className="flex cursor-pointer items-center justify-between text-xs text-[#111113]">
+                <span>Architectural Grid Overlay</span>
+                <input
+                  type="checkbox"
+                  checked={storyboard.showGrid}
+                  onChange={(e) =>
+                    onUpdateStoryboard((prev) => ({ ...prev, showGrid: e.target.checked }))
+                  }
+                  className="h-4 w-4 accent-[#111113]"
+                />
+              </label>
+
+              <label className="flex cursor-pointer items-center justify-between text-xs text-[#111113]">
+                <span>Subtle Paper / Film Grain</span>
+                <input
+                  type="checkbox"
+                  checked={storyboard.showGrain}
+                  onChange={(e) =>
+                    onUpdateStoryboard((prev) => ({ ...prev, showGrain: e.target.checked }))
+                  }
+                  className="h-4 w-4 accent-[#111113]"
+                />
+              </label>
+            </div>
+          </div>
+        )}
+
+        {tab === 'audio' && (
+          <VoiceoverPanel
+            storyboard={storyboard}
+            onUpdateStoryboard={onUpdateStoryboard}
+            voiceoverUrl={voiceoverUrl}
+            voiceoverLabel={voiceoverLabel}
+            onSetVoiceover={(url, label) => onSetVoiceover(url, label)}
+            onSeekToFrame={onSeekToFrame}
+          />
+        )}
+      </div>
+    </aside>
+  );
+};

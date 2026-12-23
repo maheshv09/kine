@@ -1,0 +1,24 @@
+{
+  "name": "kine-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Kine — $0-fixed-cost AI Motion Graphics & Explainer Video SaaS",
+  "workspaces": [
+    "packages/shared",
+    "apps/server",
+    "apps/web"
+  ],
+  "scripts": {
+    "dev": "concurrently -n API,WEB -c blue,green \"npm run dev -w @kine/server\" \"npm run dev -w @kine/web\"",
+    "build": "npm run build -w @kine/shared && npm run build -w @kine/web && npm run build -w @kine/server",
+    "start": "npm run start -w @kine/server",
+    "typecheck": "npm run typecheck -w @kine/shared && npm run typecheck -w @kine/server && npm run typecheck -w @kine/web"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "typescript": "^5.8.2"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
