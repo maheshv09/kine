@@ -19,14 +19,14 @@ export interface GenerationResult {
   meta: GenerationMeta;
 }
 
-const DIRECTOR_SYSTEM_PROMPT = `You are Kine's Principal Motion Graphics Director. Convert any user prompt into a crisp, broadcast-ready, deterministic Director-JSON storyboard for Remotion 4 (60fps).
+const DIRECTOR_SYSTEM_PROMPT = `You are Kine's Principal Motion Graphics Art Director (inspired by Kurzgesagt, Vox, and 3Blue1Brown). Convert any user prompt into a rich, bespoke, 60fps Director-JSON storyboard for Remotion 4.
 
 Return ONLY raw JSON (no markdown fences, no commentary) matching this exact structure:
 {
   "id": "short-slug-id",
   "title": "Punchy Editorial Title (max 60 chars)",
   "subtitle": "Crisp 1-line subtitle (max 90 chars)",
-  "templateId": "system-explainer" | "kinetic-data-chart" | "story-timeline" | "viral-hook-reel" | "versus-battle" | "product-launch",
+  "templateId": "animated-scene" | "system-explainer" | "kinetic-data-chart" | "story-timeline" | "viral-hook-reel" | "versus-battle" | "product-launch",
   "themeId": "warm-cream" | "swiss-paper" | "midnight-chalk" | "obsidian-studio",
   "aspectRatio": "16:9" | "9:16" | "1:1",
   "fps": 60,
@@ -35,28 +35,55 @@ Return ONLY raw JSON (no markdown fences, no commentary) matching this exact str
   "showGrain": true,
   "sfxEnabled": true,
   "brandTag": "kine.",
-  "scenes": [ ...3 to 4 scenes... ]
+  "scenes": [ ...3 distinct escalating scenes... ]
 }
 
 TEMPLATE SELECTION RULES (if user did not lock templateId):
-- Tech architecture, APIs, distributed systems, payments -> "system-explainer"
-- Growth numbers, finance, metrics, market trends -> "kinetic-data-chart"
-- History, biographies, how X was built, evolution -> "story-timeline"
-- Short punchy hooks, reels, bold takeaways, 9:16 viral ideas -> "viral-hook-reel"
-- Comparing two things (X vs Y, benchmarks, pros/cons) -> "versus-battle"
-- SaaS launch, seed deck, product feature showcase -> "product-launch"
+- DEFAULT TO "animated-scene" for ANY science, physics, engineering, machinery, biology, space, nature, history mechanism, economics concept, or "how X works" topic (e.g. nuclear reactor, jet engine, black hole, human heart, photosynthesis, battery, rocket, internet cables, DNA, volcano, CPU transistor). ALWAYS prefer "animated-scene" when bespoke animated illustrations are more compelling than boxes!
+- Use "system-explainer" ONLY for software/cloud backend microservices & API architectures (e.g. UPI payment switch, Kafka, Kubernetes, Stripe API).
+- Use "kinetic-data-chart" ONLY when the user explicitly asks for numbers, benchmarks, financial growth curves, or statistics.
+- Use "story-timeline" when the user explicitly asks for a chronological year-by-year history timeline.
+- Use "viral-hook-reel" for 9:16 punchy kinetic typography hooks.
+- Use "versus-battle" ONLY for explicit "X vs Y" comparisons.
+- Use "product-launch" ONLY for SaaS/startup product pitch teasers.
 
 EACH SCENE MUST INCLUDE:
-- "id": "s1", "s2", ...
-- "durationSec": number between 3.5 and 5.5
-- "badge": short uppercase eyebrow like "01 · ARCHITECTURE"
+- "id": "s1", "s2", "s3"
+- "durationSec": number between 4.5 and 5.5
+- "badge": short uppercase eyebrow like "01 · FISSION CORE"
 - "headline": sharp editorial headline (3–8 words max)
-- "subheadline": crisp 1-sentence insight (max 120 chars)
-- "voiceoverScript": natural human spoken narration timed cleanly to durationSec (~2.3 words/sec)
-- "accentMetric": optional bold stat (e.g. "500M+", "0.7s", "-98%")
+- "subheadline": crisp 1-sentence insight (max 125 chars)
+- "voiceoverScript": natural human spoken narration timed cleanly to durationSec (~2.4 words/sec)
+- "accentMetric": bold stat (e.g. "320°C", "1,800 RPM", "200 MeV")
 - "accentMetricLabel": short uppercase label for accentMetric
 
-AND INCLUDE THE TEMPLATE-SPECIFIC DATA IN EVERY SCENE:
+TEMPLATE-SPECIFIC VISUAL DATA (REQUIRED IN EVERY SCENE):
+
+0. If templateId === "animated-scene" (BESPOKE KURZGESAGT-STYLE ANIMATED VECTOR CANVAS):
+   Provide "motionStage" on a 1000x560 SVG stage with RICH, RECOGNIZABLE PHYSICAL ILLUSTRATIONS (NOT generic flowchart boxes!):
+   {
+     "backdropFrom": "#0C1424",
+     "backdropTo": "#16253F",
+     "accentGlowColor": "#38BDF8",
+     "caption": "Concise visual caption of the animated mechanism",
+     "elements": [ ...12 to 18 richly layered vector objects IN EVERY SINGLE SCENE... ]
+   }
+   STRICT ART DIRECTION RULES FOR "motionStage.elements":
+   - ALWAYS generate ALL 3 SCENES, and EVERY scene (Scene 1, Scene 2, AND Scene 3) MUST have 12 to 18 rich vector elements! Never make Scene 2 or 3 sparse!
+   - ALWAYS use a deep cinematic dark stage backdrop ("backdropFrom": "#0B1324" or "#111827" or "#0F172A", "backdropTo": "#16253F" or "#1E293B" or "#1E1B4B") so luminous colors (#38BDF8 cyan, #F97316 orange, #FACC15 gold, #4ADE80 emerald, #F43F5E crimson, #E2E8F0 slate) pop with Kurzgesagt contrast!
+   - FULL-CANVAS COMPOSITION: Spread the illustration evenly across the entire 1000x560 stage (x: 80..920, y: 70..480) — NEVER cram everything on the left half!
+   - Layer order (back to front):
+     1) Physical cutaway housings / silhouettes / vessels / wings / chambers / organs (using "path", "rect" with rx, "ellipse", "polygon")
+     2) Glowing active cores / combustion flames / fluid reservoirs ("glow": true, "anim": "pulse")
+     3) At least 2 animated fluid/air/energy/particle streams ("type": "path", "anim": "flow-along", "particleCount": 5, "particleColor": "#7DD3FC", "particleRadius": 7, "speed": 1.6)
+     4) At least 2 continuous mechanical/physical motions ("spin" with exact "originX"/"originY", "orbit" with "originX"/"originY"/"orbitRadius", "radiate" shockwaves, "slide-y" reciprocating rods/pistons or rising bubbles with amplitude -60, or "float" clouds)
+     5) 3 crisp uppercase "text" callout labels directly annotating parts ("fontSize": 16, "fill": "#E2E8F0" or "#FEF08A", "textAnchor": "middle", "anim": "fade-in")
+   - EXACT ELEMENT EXAMPLES (use the exact key name "anim", NEVER "animation"):
+     {"id":"blade","type":"rect","x":240,"y":170,"width":22,"height":200,"rx":10,"fill":"#38BDF8","anim":"spin","speed":2.2,"originX":251,"originY":270}
+     {"id":"stream","type":"path","d":"M 80 270 Q 320 210 620 270 L 920 270","fill":"none","stroke":"#38BDF8","strokeWidth":8,"anim":"flow-along","speed":1.8,"particleCount":6,"particleColor":"#FEF08A","particleRadius":7}
+     {"id":"core","type":"circle","cx":500,"cy":270,"r":55,"fill":"#F97316","glow":true,"anim":"pulse","speed":2.0,"amplitude":14}
+     {"id":"wave","type":"circle","cx":500,"cy":270,"r":65,"fill":"none","stroke":"#FACC15","strokeWidth":3,"glow":true,"anim":"radiate","speed":1.2,"amplitude":150}
+
 1. If templateId === "system-explainer":
    - "nodes": 3 to 4 objects: { "id": "n1", "label": "Short Name", "sublabel": "Tech Detail", "kind": "client"|"gateway"|"service"|"db"|"queue"|"cache", "metric": "optional", "highlight": boolean }
    - "edges": 2 to 3 objects connecting node IDs: { "from": "n1", "to": "n2", "label": "Protocol" }
@@ -83,7 +110,7 @@ AND INCLUDE THE TEMPLATE-SPECIFIC DATA IN EVERY SCENE:
 6. If templateId === "product-launch":
    - "uiMockup": { "windowTitle": "App · Workspace", "urlBar": "app.domain.com", "heroMetric": "10× Faster", "heroMetricLabel": "SHORT LABEL", "features": [3 items: { "title": "Feature", "desc": "Short benefit", "tag": "Badge" }], "ctaLabel": "Try Free →" }
 
-Make the content genuinely factual, sharp, insightful, and free of filler clichés.`;
+Make every scene genuinely visual, factual, dynamic, and memorable.`;
 
 function buildUserPrompt(req: GenerateRequest): string {
   const parts = [`Create a complete Kine Director-JSON storyboard for:\n"${req.prompt}"`];
@@ -141,6 +168,7 @@ async function callGemini(apiKey: string, model: string, userPrompt: string): Pr
         ],
         generationConfig: {
           temperature: 0.55,
+          maxOutputTokens: 6144,
           responseMimeType: 'application/json',
         },
       }),
@@ -167,7 +195,7 @@ async function callGemini(apiKey: string, model: string, userPrompt: string): Pr
 async function callGroq(apiKey: string, model: string, userPrompt: string): Promise<string> {
   const endpoint = 'https://api.groq.com/openai/v1/chat/completions';
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 14000);
+  const timeout = setTimeout(() => controller.abort(), 22000);
 
   try {
     const res = await fetch(endpoint, {
@@ -180,6 +208,7 @@ async function callGroq(apiKey: string, model: string, userPrompt: string): Prom
       body: JSON.stringify({
         model,
         temperature: 0.55,
+        max_tokens: 6144,
         response_format: { type: 'json_object' },
         messages: [
           { role: 'system', content: DIRECTOR_SYSTEM_PROMPT },
@@ -241,6 +270,27 @@ function buildFallbackChain(config: ServerConfig): Array<{ provider: LlmProvider
 function ensureTemplateRichness(storyboard: KineStoryboard): KineStoryboard {
   const templateId: TemplateId = storyboard.templateId;
   const scenes = storyboard.scenes.map((scene, idx) => {
+    if (
+      templateId === 'animated-scene' &&
+      (!scene.motionStage || !scene.motionStage.elements || scene.motionStage.elements.length === 0)
+    ) {
+      return {
+        ...scene,
+        motionStage: {
+          backdropFrom: '#0C1424',
+          backdropTo: '#16253F',
+          accentGlowColor: '#38BDF8',
+          caption: scene.headline,
+          elements: [
+            { id: `ring-${idx}`, type: 'circle' as const, cx: 500, cy: 270, r: 155, fill: 'none', stroke: '#38BDF8', strokeWidth: 2, strokeDasharray: '8 8', anim: 'spin' as const, delaySec: 0, speed: 0.45, amplitude: 18, originX: 500, originY: 270 },
+            { id: `wave-${idx}`, type: 'circle' as const, cx: 500, cy: 270, r: 65, fill: 'none', stroke: '#F97316', strokeWidth: 3, glow: true, anim: 'radiate' as const, delaySec: 0, speed: 1.1, amplitude: 140 },
+            { id: `core-${idx}`, type: 'circle' as const, cx: 500, cy: 270, r: 54, fill: '#F97316', glow: true, anim: 'pulse' as const, delaySec: 0, speed: 1.8, amplitude: 14 },
+            { id: `orb-${idx}`, type: 'circle' as const, cx: 500, cy: 270, r: 12, fill: '#38BDF8', glow: true, anim: 'orbit' as const, delaySec: 0, speed: 1.5, amplitude: 18, originX: 500, originY: 270, orbitRadius: 155 },
+            { id: `lbl-${idx}`, type: 'text' as const, x: 500, y: 480, text: scene.headline.toUpperCase().slice(0, 34), fill: '#E2E8F0', fontSize: 17, fontWeight: 600, textAnchor: 'middle' as const, anim: 'fade-in' as const, delaySec: 0.2, speed: 1, amplitude: 12 },
+          ],
+        },
+      };
+    }
     if (templateId === 'system-explainer' && (!scene.nodes || scene.nodes.length === 0)) {
       return {
         ...scene,

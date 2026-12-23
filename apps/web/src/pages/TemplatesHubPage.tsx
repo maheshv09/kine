@@ -14,6 +14,7 @@ import { usePageMeta } from '../lib/seo';
 
 const CATEGORIES: Array<'All' | TemplateCatalogItem['category']> = [
   'All',
+  'Science & How-It-Works',
   'System Design',
   'History & Story',
   'Data & Finance',

@@ -11,6 +11,7 @@ import {
 } from '@kine/shared';
 import { getMicroPopSfxUri, getSoftWhooshSfxUri } from '../lib/sfx';
 import { SceneChrome } from './SceneChrome';
+import { AnimatedSceneTemplate } from './templates/AnimatedSceneTemplate';
 import { KineticDataChartScene } from './templates/KineticDataChartScene';
 import { ProductLaunchScene } from './templates/ProductLaunchScene';
 import { StoryTimelineScene } from './templates/StoryTimelineScene';
@@ -32,6 +33,8 @@ const renderTemplateBody = (
   pacing: Pacing
 ) => {
   switch (templateId) {
+    case 'animated-scene':
+      return <AnimatedSceneTemplate scene={scene} theme={theme} pacing={pacing} />;
     case 'system-explainer':
       return <SystemExplainerScene scene={scene} theme={theme} pacing={pacing} />;
     case 'kinetic-data-chart':

@@ -177,6 +177,105 @@ export const StudioInspector: React.FC<StudioInspectorProps> = ({
             </div>
 
             {/* Template-Specific Live Data Editors */}
+            {storyboard.templateId === 'animated-scene' && (
+              <div className="space-y-3 border-t border-[#E6E1D8] pt-4">
+                <div className="flex items-center justify-between">
+                  <span className="font-mono-code text-[10px] font-semibold uppercase tracking-wider text-[#635F59]">
+                    Animated Canvas Stage ({scene.motionStage?.elements?.length ?? 0} Layers)
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <label className="block">
+                    <span className="font-mono-code text-[10px] uppercase text-[#635F59]">
+                      Backdrop Start
+                    </span>
+                    <input
+                      type="color"
+                      value={scene.motionStage?.backdropFrom || '#0C1424'}
+                      onChange={(e) =>
+                        updateActiveScene({
+                          motionStage: {
+                            ...(scene.motionStage || { elements: [] }),
+                            backdropFrom: e.target.value,
+                          },
+                        })
+                      }
+                      className="mt-1 h-8 w-full cursor-pointer rounded-lg border border-[#E6E1D8] bg-white p-1"
+                    />
+                  </label>
+                  <label className="block">
+                    <span className="font-mono-code text-[10px] uppercase text-[#635F59]">
+                      Backdrop End
+                    </span>
+                    <input
+                      type="color"
+                      value={scene.motionStage?.backdropTo || '#16253F'}
+                      onChange={(e) =>
+                        updateActiveScene({
+                          motionStage: {
+                            ...(scene.motionStage || { elements: [] }),
+                            backdropTo: e.target.value,
+                          },
+                        })
+                      }
+                      className="mt-1 h-8 w-full cursor-pointer rounded-lg border border-[#E6E1D8] bg-white p-1"
+                    />
+                  </label>
+                </div>
+
+                <div>
+                  <label className="font-mono-code block text-[10px] uppercase text-[#635F59]">
+                    Stage Caption Pill
+                  </label>
+                  <input
+                    type="text"
+                    value={scene.motionStage?.caption || ''}
+                    onChange={(e) =>
+                      updateActiveScene({
+                        motionStage: {
+                          ...(scene.motionStage || { elements: [] }),
+                          caption: e.target.value,
+                        },
+                      })
+                    }
+                    placeholder="Mechanism caption..."
+                    className="mt-1 w-full rounded-xl border border-[#E6E1D8] bg-white px-3 py-1.5 text-xs outline-none focus:border-[#111113]"
+                  />
+                </div>
+
+                {/* Live Edit On-Canvas Diagram Callout Labels */}
+                {(scene.motionStage?.elements || []).some((el) => el.type === 'text') && (
+                  <div className="space-y-1.5">
+                    <span className="font-mono-code block text-[10px] uppercase text-[#635F59]">
+                      On-Canvas Callout Labels
+                    </span>
+                    {(scene.motionStage?.elements || []).map((el, eIdx) =>
+                      el.type === 'text' ? (
+                        <input
+                          key={el.id + eIdx}
+                          type="text"
+                          value={el.text || ''}
+                          onChange={(e) => {
+                            const nextEls = (scene.motionStage?.elements || []).map((item, i) =>
+                              i === eIdx ? { ...item, text: e.target.value } : item
+                            );
+                            updateActiveScene({
+                              motionStage: {
+                                ...(scene.motionStage || { elements: [] }),
+                                elements: nextEls,
+                              },
+                            });
+                          }}
+                          className="w-full rounded-xl border border-[#E6E1D8] bg-white px-2.5 py-1.5 text-xs outline-none focus:border-[#111113]"
+                        />
+                      ) : null
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
             {storyboard.templateId === 'system-explainer' && (
               <div className="space-y-3 border-t border-[#E6E1D8] pt-4">
                 <div className="flex items-center justify-between">

@@ -2,6 +2,180 @@ import type { TemplateCatalogItem } from './schema.js';
 
 export const TEMPLATE_CATALOG: TemplateCatalogItem[] = [
   {
+    slug: 'how-a-nuclear-reactor-works',
+    category: 'Science & How-It-Works',
+    featuredChip: 'How a nuclear reactor works',
+    seoTitle: 'How a Nuclear Reactor Works — 60fps Animated Physics Explainer',
+    seoDescription:
+      'Bespoke 60fps animated cutaway illustration showing Uranium-235 fission chain reactions, plunging control rods, pressurized steam loops, and spinning turbines.',
+    tags: ['Nuclear Energy', 'Physics', 'Engineering', 'Science', 'Animation'],
+    storyboard: {
+      id: 'tpl-nuclear-reactor',
+      title: 'How a Nuclear Reactor Works',
+      subtitle: 'From splitting Uranium-235 atoms to spinning gigawatt turbines',
+      templateId: 'animated-scene',
+      themeId: 'warm-cream',
+      aspectRatio: '16:9',
+      fps: 60,
+      pacing: 'balanced',
+      showGrid: true,
+      showGrain: true,
+      sfxEnabled: true,
+      brandTag: 'kine.',
+      scenes: [
+        {
+          id: 'nuc-1',
+          durationSec: 5,
+          badge: '01 · NUCLEAR FISSION',
+          headline: 'One Neutron Splits Uranium-235',
+          subheadline:
+            'A slow neutron strikes a Uranium-235 nucleus, releasing immense thermal energy and three new neutrons.',
+          voiceoverScript:
+            'Deep inside the fuel rods, a single neutron strikes a Uranium-235 atom—splitting it apart and unleashing heat plus three new neutrons to sustain the chain reaction.',
+          accentMetric: '200 MeV',
+          accentMetricLabel: 'PER ATOM SPLIT',
+          motionStage: {
+            backdropFrom: '#0C1424',
+            backdropTo: '#162238',
+            accentGlowColor: '#38BDF8',
+            caption: 'Chain Reaction Inside Zirconium Fuel Rods',
+            elements: [
+              // Subtle concentric energy field
+              { id: 'field-1', type: 'circle', cx: 500, cy: 270, r: 205, fill: 'none', stroke: '#1E3A5F', strokeWidth: 2, strokeDasharray: '6 8', anim: 'spin', speed: 0.25, originX: 500, originY: 270 },
+              { id: 'field-2', type: 'circle', cx: 500, cy: 270, r: 145, fill: 'none', stroke: '#2563EB', strokeWidth: 1.5, opacity: 0.55, anim: 'spin', speed: -0.45, originX: 500, originY: 270 },
+              // Expanding fission shockwaves
+              { id: 'wave-1', type: 'circle', cx: 500, cy: 270, r: 58, fill: 'none', stroke: '#F97316', strokeWidth: 4, glow: true, anim: 'radiate', speed: 1.15, amplitude: 175, delaySec: 0.3 },
+              { id: 'wave-2', type: 'circle', cx: 500, cy: 270, r: 58, fill: 'none', stroke: '#FACC15', strokeWidth: 3, glow: true, anim: 'radiate', speed: 1.15, amplitude: 175, delaySec: 1.1 },
+              // Incoming thermal neutron stream from left
+              { id: 'in-track', type: 'path', d: 'M 75 270 L 440 270', fill: 'none', stroke: '#38BDF8', strokeWidth: 3, strokeDasharray: '8 8', opacity: 0.5, anim: 'flow-along', speed: 1.4, particleCount: 3, particleColor: '#38BDF8', particleRadius: 9 },
+              // Outgoing 3 neutron trajectories
+              { id: 'out-top', type: 'path', d: 'M 545 245 Q 700 155 900 120', fill: 'none', stroke: '#38BDF8', strokeWidth: 3, opacity: 0.6, anim: 'flow-along', delaySec: 0.4, speed: 1.5, particleCount: 3, particleColor: '#7DD3FC', particleRadius: 8 },
+              { id: 'out-mid', type: 'path', d: 'M 555 270 L 920 270', fill: 'none', stroke: '#F97316', strokeWidth: 3, opacity: 0.6, anim: 'flow-along', delaySec: 0.5, speed: 1.6, particleCount: 3, particleColor: '#FDBA74', particleRadius: 8 },
+              { id: 'out-bot', type: 'path', d: 'M 545 295 Q 700 385 900 420', fill: 'none', stroke: '#38BDF8', strokeWidth: 3, opacity: 0.6, anim: 'flow-along', delaySec: 0.6, speed: 1.5, particleCount: 3, particleColor: '#7DD3FC', particleRadius: 8 },
+              // Uranium-235 pulsing core cluster
+              { id: 'u235-halo', type: 'circle', cx: 500, cy: 270, r: 68, fill: '#F97316', opacity: 0.25, glow: true, anim: 'pulse', speed: 2.2, amplitude: 18 },
+              { id: 'u235-core', type: 'circle', cx: 500, cy: 270, r: 46, fill: '#EA580C', stroke: '#FDE047', strokeWidth: 3, glow: true, anim: 'pulse', speed: 2.2, amplitude: 8 },
+              // Protons/neutrons texture inside nucleus
+              { id: 'nuc-p1', type: 'circle', cx: 486, cy: 258, r: 12, fill: '#FB923C', anim: 'pulse', speed: 2.2, amplitude: 6 },
+              { id: 'nuc-p2', type: 'circle', cx: 514, cy: 260, r: 11, fill: '#FACC15', anim: 'pulse', speed: 2.2, amplitude: 6 },
+              { id: 'nuc-p3', type: 'circle', cx: 496, cy: 286, r: 12, fill: '#F97316', anim: 'pulse', speed: 2.2, amplitude: 6 },
+              { id: 'nuc-p4', type: 'circle', cx: 516, cy: 282, r: 10, fill: '#FDE047', anim: 'pulse', speed: 2.2, amplitude: 6 },
+              // Orbiting electrons
+              { id: 'elec-1', type: 'circle', cx: 500, cy: 270, r: 7, fill: '#38BDF8', glow: true, anim: 'orbit', originX: 500, originY: 270, orbitRadius: 145, speed: 1.8 },
+              { id: 'elec-2', type: 'circle', cx: 500, cy: 270, r: 7, fill: '#A78BFA', glow: true, anim: 'orbit', originX: 500, originY: 270, orbitRadius: 145, speed: 1.8, delaySec: 1.7 },
+              { id: 'elec-3', type: 'circle', cx: 500, cy: 270, r: 6, fill: '#34D399', glow: true, anim: 'orbit', originX: 500, originY: 270, orbitRadius: 205, speed: -1.1 },
+              // Target nuclei on right
+              { id: 'ba-141', type: 'circle', cx: 880, cy: 120, r: 24, fill: '#1E293B', stroke: '#38BDF8', strokeWidth: 3, anim: 'float', speed: 1.4, amplitude: 8 },
+              { id: 'kr-92', type: 'circle', cx: 880, cy: 420, r: 24, fill: '#1E293B', stroke: '#38BDF8', strokeWidth: 3, anim: 'float', speed: 1.6, amplitude: -8 },
+              // Crisp diagram labels
+              { id: 'lbl-in', type: 'text', x: 185, y: 242, text: 'INCOMING NEUTRON', fill: '#7DD3FC', fontSize: 16, fontWeight: 600, textAnchor: 'middle', anim: 'fade-in', delaySec: 0.2 },
+              { id: 'lbl-core', type: 'text', x: 500, y: 360, text: 'URANIUM-235 CORE', fill: '#FEF08A', fontSize: 18, fontWeight: 700, textAnchor: 'middle', anim: 'fade-in', delaySec: 0.2 },
+              { id: 'lbl-out', type: 'text', x: 805, y: 68, text: 'CHAIN REACTION + HEAT', fill: '#FDBA74', fontSize: 16, fontWeight: 600, textAnchor: 'middle', anim: 'fade-in', delaySec: 0.5 },
+            ],
+          },
+        },
+        {
+          id: 'nuc-2',
+          durationSec: 5,
+          badge: '02 · PRESSURIZED CORE & STEAM',
+          headline: 'Control Rods Tame a 320°C Loop',
+          subheadline:
+            'Boron control rods slide down to absorb excess neutrons while pressurized water boils a clean secondary loop.',
+          voiceoverScript:
+            'Boron control rods slide into the core to regulate heat like a gas pedal. Superheated pressurized water carries 320-degree energy into the steam generator without ever mixing.',
+          accentMetric: '320°C',
+          accentMetricLabel: 'PRIMARY LOOP',
+          motionStage: {
+            backdropFrom: '#111827',
+            backdropTo: '#1E293B',
+            accentGlowColor: '#F97316',
+            caption: 'Cutaway Pressurized Water Reactor (PWR) & Heat Exchanger',
+            elements: [
+              // Containment dome silhouette
+              { id: 'dome', type: 'path', d: 'M 70 490 L 70 210 C 70 70 430 70 430 210 L 430 490 Z', fill: '#1E293B', stroke: '#475569', strokeWidth: 4, anim: 'fade-in' },
+              // Heavy Steel Reactor Pressure Vessel
+              { id: 'vessel', type: 'rect', x: 145, y: 175, width: 210, height: 270, rx: 80, fill: '#0F172A', stroke: '#94A3B8', strokeWidth: 6, anim: 'pop-in' },
+              // Glowing heated core interior
+              { id: 'core-heat', type: 'rect', x: 178, y: 275, width: 144, height: 120, rx: 14, fill: '#DC2626', opacity: 0.35, glow: true, anim: 'pulse', speed: 2.0, amplitude: 10 },
+              // Uranium Fuel Rods (vertical glowing bars)
+              { id: 'fuel-1', type: 'rect', x: 196, y: 292, width: 16, height: 92, rx: 5, fill: '#F97316', glow: true, anim: 'pulse', speed: 2.4, amplitude: 4 },
+              { id: 'fuel-2', type: 'rect', x: 226, y: 292, width: 16, height: 92, rx: 5, fill: '#FB923C', glow: true, anim: 'pulse', speed: 2.1, amplitude: 4 },
+              { id: 'fuel-3', type: 'rect', x: 256, y: 292, width: 16, height: 92, rx: 5, fill: '#F97316', glow: true, anim: 'pulse', speed: 2.6, amplitude: 4 },
+              { id: 'fuel-4', type: 'rect', x: 286, y: 292, width: 16, height: 92, rx: 5, fill: '#FB923C', glow: true, anim: 'pulse', speed: 2.2, amplitude: 4 },
+              // Sliding Boron Control Rods plunging from top
+              { id: 'ctrl-1', type: 'rect', x: 213, y: 160, width: 10, height: 142, rx: 4, fill: '#38BDF8', stroke: '#E0F2FE', strokeWidth: 1.5, anim: 'slide-y', speed: 1.2, amplitude: 32 },
+              { id: 'ctrl-2', type: 'rect', x: 243, y: 160, width: 10, height: 142, rx: 4, fill: '#38BDF8', stroke: '#E0F2FE', strokeWidth: 1.5, anim: 'slide-y', speed: 1.2, amplitude: 32 },
+              { id: 'ctrl-3', type: 'rect', x: 273, y: 160, width: 10, height: 142, rx: 4, fill: '#38BDF8', stroke: '#E0F2FE', strokeWidth: 1.5, anim: 'slide-y', speed: 1.2, amplitude: 32 },
+              // Steam Generator Tank on right
+              { id: 'sg-tank', type: 'rect', x: 645, y: 125, width: 220, height: 320, rx: 44, fill: '#0F172A', stroke: '#64748B', strokeWidth: 5, anim: 'pop-in', delaySec: 0.15 },
+              // Blue water reservoir inside steam generator
+              { id: 'sg-water', type: 'rect', x: 655, y: 280, width: 200, height: 155, rx: 32, fill: '#0284C7', opacity: 0.45, anim: 'fade-in', delaySec: 0.2 },
+              // Primary superheated red loop pipe (Reactor -> Heat Exchanger U-Tube -> Return)
+              { id: 'hot-pipe', type: 'path', d: 'M 355 245 L 700 245 C 785 245 785 375 700 375 L 355 375', fill: 'none', stroke: '#EF4444', strokeWidth: 12, strokeDasharray: '1 0', opacity: 0.9, anim: 'flow-along', speed: 1.3, particleCount: 7, particleColor: '#FDE047', particleRadius: 6 },
+              // Rising clean steam bubbles inside steam generator
+              { id: 'bub-1', type: 'circle', cx: 715, cy: 240, r: 13, fill: '#E0F2FE', opacity: 0.85, anim: 'slide-y', speed: 1.9, amplitude: -55 },
+              { id: 'bub-2', type: 'circle', cx: 760, cy: 250, r: 10, fill: '#BAE6FD', opacity: 0.8, anim: 'slide-y', speed: 2.3, amplitude: -68, delaySec: 0.3 },
+              { id: 'bub-3', type: 'circle', cx: 800, cy: 235, r: 15, fill: '#F0F9FF', opacity: 0.9, anim: 'slide-y', speed: 1.7, amplitude: -60, delaySec: 0.6 },
+              // High-pressure clean steam outlet pipe heading right to turbine
+              { id: 'steam-out', type: 'path', d: 'M 755 125 L 755 75 L 960 75', fill: 'none', stroke: '#E0F2FE', strokeWidth: 10, anim: 'flow-along', speed: 1.8, particleCount: 5, particleColor: '#FFFFFF', particleRadius: 6 },
+              // Labels
+              { id: 'lbl-ctrl', type: 'text', x: 250, y: 122, text: 'SLIDING CONTROL RODS', fill: '#7DD3FC', fontSize: 15, fontWeight: 700, textAnchor: 'middle', anim: 'fade-in', delaySec: 0.2 },
+              { id: 'lbl-hot', type: 'text', x: 505, y: 222, text: '320°C PRESSURIZED WATER', fill: '#FCA5A5', fontSize: 15, fontWeight: 700, textAnchor: 'middle', anim: 'fade-in', delaySec: 0.3 },
+              { id: 'lbl-sg', type: 'text', x: 755, y: 482, text: 'STEAM GENERATOR', fill: '#E2E8F0', fontSize: 16, fontWeight: 700, textAnchor: 'middle', anim: 'fade-in', delaySec: 0.3 },
+            ],
+          },
+        },
+        {
+          id: 'nuc-3',
+          durationSec: 5,
+          badge: '03 · TURBINE & ZERO-CARBON GRID',
+          headline: 'Spinning Steam Into Gigawatts',
+          subheadline:
+            'High-pressure steam spins multi-stage turbine blades at 1,800 RPM—generating carbon-free electricity 24/7.',
+          voiceoverScript:
+            'That clean high-pressure steam blasts across giant turbine blades spinning at 1,800 RPM, turning magnets inside the generator to power an entire city with zero carbon emissions.',
+          accentMetric: '1,000 MW',
+          accentMetricLabel: 'CLEAN POWER',
+          motionStage: {
+            backdropFrom: '#0B1324',
+            backdropTo: '#16253F',
+            accentGlowColor: '#22C55E',
+            caption: 'Steam Turbine, Electromagnetic Generator & Cooling Tower',
+            elements: [
+              // Steam jet entering turbine from left
+              { id: 'steam-jet', type: 'path', d: 'M 40 270 L 230 270', fill: 'none', stroke: '#BAE6FD', strokeWidth: 14, opacity: 0.75, anim: 'flow-along', speed: 2.2, particleCount: 5, particleColor: '#FFFFFF', particleRadius: 7 },
+              // Turbine Housing Circle
+              { id: 'turb-ring', type: 'circle', cx: 315, cy: 270, r: 108, fill: '#1E293B', stroke: '#64748B', strokeWidth: 6, anim: 'pop-in' },
+              // Continuously Spinning Turbine Blades (3 intersecting blades around 315,270)
+              { id: 'blade-1', type: 'rect', x: 303, y: 176, width: 24, height: 188, rx: 10, fill: '#38BDF8', anim: 'spin', speed: 2.2, originX: 315, originY: 270 },
+              { id: 'blade-2', type: 'rect', x: 221, y: 258, width: 188, height: 24, rx: 10, fill: '#0EA5E9', anim: 'spin', speed: 2.2, originX: 315, originY: 270 },
+              { id: 'blade-3', type: 'polygon', points: '315,182 332,270 315,358 298,270', fill: '#E0F2FE', anim: 'spin', speed: -2.2, originX: 315, originY: 270 },
+              { id: 'turb-hub', type: 'circle', cx: 315, cy: 270, r: 28, fill: '#F8FAFC', stroke: '#0284C7', strokeWidth: 5, anim: 'pop-in' },
+              // Drive Shaft connecting Turbine to Generator
+              { id: 'shaft', type: 'rect', x: 420, y: 258, width: 105, height: 24, rx: 6, fill: '#94A3B8', anim: 'fade-in' },
+              // Electromagnetic Generator Block
+              { id: 'gen-body', type: 'rect', x: 520, y: 190, width: 155, height: 160, rx: 24, fill: '#0F172A', stroke: '#22C55E', strokeWidth: 4, glow: true, anim: 'pulse', speed: 1.6, amplitude: 5 },
+              // Lightning bolt inside generator
+              { id: 'bolt', type: 'polygon', points: '608,218 574,274 598,274 584,324 624,264 600,264', fill: '#4ADE80', glow: true, anim: 'pulse', speed: 2.6, amplitude: 12 },
+              // Hyperbolic Cooling Tower in background right
+              { id: 'tower', type: 'path', d: 'M 770 465 Q 805 330 792 225 L 892 225 Q 879 330 914 465 Z', fill: '#334155', stroke: '#64748B', strokeWidth: 3, anim: 'pop-in', delaySec: 0.2 },
+              // Floating clean water-vapor clouds above cooling tower
+              { id: 'cloud-1', type: 'circle', cx: 822, cy: 175, r: 28, fill: '#F1F5F9', opacity: 0.85, anim: 'float', speed: 1.5, amplitude: 16 },
+              { id: 'cloud-2', type: 'circle', cx: 862, cy: 160, r: 34, fill: '#E2E8F0', opacity: 0.78, anim: 'float', speed: 1.3, amplitude: 22, delaySec: 0.3 },
+              { id: 'cloud-3', type: 'circle', cx: 842, cy: 120, r: 24, fill: '#FFFFFF', opacity: 0.65, anim: 'float', speed: 1.7, amplitude: 18, delaySec: 0.5 },
+              // Electric grid power line streaming right from generator
+              { id: 'grid-line', type: 'path', d: 'M 675 270 Q 740 270 765 360 L 965 360', fill: 'none', stroke: '#4ADE80', strokeWidth: 5, glow: true, anim: 'flow-along', speed: 2.4, particleCount: 6, particleColor: '#FEF08A', particleRadius: 7 },
+              // Labels
+              { id: 'lbl-turb', type: 'text', x: 315, y: 422, text: '1,800 RPM TURBINE', fill: '#7DD3FC', fontSize: 16, fontWeight: 700, textAnchor: 'middle', anim: 'fade-in', delaySec: 0.2 },
+              { id: 'lbl-gen', type: 'text', x: 598, y: 392, text: 'GENERATOR', fill: '#86EFAC', fontSize: 16, fontWeight: 700, textAnchor: 'middle', anim: 'fade-in', delaySec: 0.3 },
+              { id: 'lbl-vapor', type: 'text', x: 842, y: 74, text: 'PURE WATER VAPOR', fill: '#E2E8F0', fontSize: 15, fontWeight: 600, textAnchor: 'middle', anim: 'fade-in', delaySec: 0.4 },
+            ],
+          },
+        },
+      ],
+    },
+  },
+  {
     slug: 'how-upi-handles-500m-txns-day',
     category: 'System Design',
     featuredChip: 'How UPI handles 500M txns/day',

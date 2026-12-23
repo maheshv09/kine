@@ -328,13 +328,13 @@ export const LandingPage: React.FC = () => {
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
             <span className="font-mono-code text-xs font-medium uppercase tracking-widest text-[#E04F33]">
-              Deterministic Director-JSON Engine
+              Generative Motion Canvas + Studio Engines
             </span>
             <h2 className="font-display mt-2 text-3xl font-semibold text-[#111113] sm:text-4xl">
-              6 broadcast templates. Zero broken code-gen.
+              Custom animated illustrations—plus 6 editorial engines.
             </h2>
             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#635F59] sm:text-base">
-              Instead of burning tokens generating fragile raw React code that crashes on syntax errors, Kine directs battle-tested 60fps Remotion 4 layouts across 16:9, 9:16, and 1:1.
+              Ask Kine to explain a nuclear reactor, jet engine, or black hole and our AI directs bespoke 60fps vector animations—spinning turbines, orbiting atoms, flowing fluid loops, and live cutaway art—zero fragile code-gen.
             </p>
           </div>
           <Link

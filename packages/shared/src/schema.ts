@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 export const TemplateIdSchema = z.enum([
+  'animated-scene',
   'system-explainer',
   'kinetic-data-chart',
   'story-timeline',
@@ -102,9 +103,79 @@ export const UiMockupSchema = z.object({
 });
 export type UiMockup = z.infer<typeof UiMockupSchema>;
 
+export const MotionAnimTypeSchema = z.enum([
+  'none',
+  'fade-in',
+  'pop-in',
+  'draw',
+  'spin',
+  'pulse',
+  'float',
+  'slide-x',
+  'slide-y',
+  'orbit',
+  'radiate',
+  'flow-along',
+]);
+export type MotionAnimType = z.infer<typeof MotionAnimTypeSchema>;
+
+export const MotionElementSchema = z.object({
+  id: z.string().min(1),
+  label: z.string().optional(),
+  type: z.enum(['path', 'circle', 'ellipse', 'rect', 'polygon', 'line', 'text']),
+  // Geometry (1000x560 stage coordinate space)
+  d: z.string().optional(),
+  points: z.string().optional(),
+  x: z.number().optional(),
+  y: z.number().optional(),
+  width: z.number().optional(),
+  height: z.number().optional(),
+  rx: z.number().optional(),
+  ry: z.number().optional(),
+  cx: z.number().optional(),
+  cy: z.number().optional(),
+  r: z.number().optional(),
+  x1: z.number().optional(),
+  y1: z.number().optional(),
+  x2: z.number().optional(),
+  y2: z.number().optional(),
+  text: z.string().optional(),
+  fontSize: z.number().optional(),
+  fontWeight: z.union([z.number(), z.string()]).optional(),
+  textAnchor: z.enum(['start', 'middle', 'end']).optional(),
+  // Styling
+  fill: z.string().optional(),
+  stroke: z.string().optional(),
+  strokeWidth: z.number().optional(),
+  strokeDasharray: z.string().optional(),
+  opacity: z.number().min(0).max(1).optional(),
+  glow: z.boolean().optional(),
+  // Deterministic 60fps animation controls
+  anim: MotionAnimTypeSchema.optional(),
+  delaySec: z.number().min(0).max(10).optional(),
+  speed: z.number().min(0.1).max(8).optional(),
+  amplitude: z.number().min(-400).max(400).optional(),
+  originX: z.number().optional(),
+  originY: z.number().optional(),
+  orbitRadius: z.number().optional(),
+  particleCount: z.number().int().min(1).max(12).optional(),
+  particleColor: z.string().optional(),
+  particleRadius: z.number().min(2).max(16).optional(),
+});
+export type MotionElement = z.infer<typeof MotionElementSchema>;
+
+export const MotionStageSchema = z.object({
+  backdropFrom: z.string().optional(),
+  backdropTo: z.string().optional(),
+  accentGlowColor: z.string().optional(),
+  caption: z.string().optional(),
+  elements: z.array(MotionElementSchema).default([]),
+});
+export type MotionStage = z.infer<typeof MotionStageSchema>;
+
 export const KineSceneSchema = z.object({
   id: z.string().min(1),
-  durationSec: z.number().min(1.5).max(15).default(4),
+  durationSec: z.number().min(1.5).max(15).default(4.5),
   badge: z.string().optional().default('CHAPTER'),
   headline: z.string().min(1),
   subheadline: z.string().optional().default(''),
@@ -113,6 +184,9 @@ export const KineSceneSchema = z.object({
   accentMetricLabel: z.string().optional(),
   callout: z.string().optional(),
   sourceLabel: z.string().optional(),
+
+  // animated-scene (Generative Motion Canvas — bespoke animated illustrations)
+  motionStage: MotionStageSchema.optional(),
 
   // system-explainer
   nodes: z.array(SystemNodeSchema).optional(),
@@ -174,6 +248,7 @@ export type GenerateRequest = z.infer<typeof GenerateRequestSchema>;
 export interface TemplateCatalogItem {
   slug: string;
   category:
+    | 'Science & How-It-Works'
     | 'System Design'
     | 'History & Story'
     | 'Data & Finance'
@@ -185,6 +260,110 @@ export interface TemplateCatalogItem {
   seoDescription: string;
   tags: string[];
   storyboard: KineStoryboard;
+}
+
+const VALID_MOTION_TYPES = new Set(['path', 'circle', 'ellipse', 'rect', 'polygon', 'line', 'text']);
+const VALID_MOTION_ANIMS = new Set([
+  'none',
+  'fade-in',
+  'pop-in',
+  'draw',
+  'spin',
+  'pulse',
+  'float',
+  'slide-x',
+  'slide-y',
+  'orbit',
+  'radiate',
+  'flow-along',
+]);
+
+function toOptNum(v: unknown): number | undefined {
+  if (v === null || v === undefined || v === '') return undefined;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : undefined;
+}
+
+function sanitizeMotionStage(rawStage: unknown): MotionStage | undefined {
+  if (!rawStage || typeof rawStage !== 'object') return undefined;
+  const stage = rawStage as Record<string, unknown>;
+  const rawEls = Array.isArray(stage.elements) ? stage.elements : [];
+
+  const elements: MotionElement[] = [];
+  for (let i = 0; i < Math.min(rawEls.length, 48); i++) {
+    const el = rawEls[i];
+    if (!el || typeof el !== 'object') continue;
+    const e = el as Record<string, unknown>;
+    const rawType = typeof e.type === 'string' ? e.type.toLowerCase().trim() : '';
+    if (!VALID_MOTION_TYPES.has(rawType)) continue;
+
+    const rawAnimInput = e.anim ?? e.animation ?? e.motion;
+    const rawAnim = typeof rawAnimInput === 'string' ? rawAnimInput.toLowerCase().trim() : 'pop-in';
+    const anim = (VALID_MOTION_ANIMS.has(rawAnim) ? rawAnim : 'pop-in') as MotionAnimType;
+
+    const opacityNum = toOptNum(e.opacity);
+    const delayNum = toOptNum(e.delaySec);
+    const speedNum = toOptNum(e.speed);
+    const ampNum = toOptNum(e.amplitude);
+    const pCount = toOptNum(e.particleCount);
+    const pRad = toOptNum(e.particleRadius);
+
+    elements.push({
+      id: typeof e.id === 'string' && e.id.trim() ? e.id : `el-${i + 1}`,
+      label: typeof e.label === 'string' ? e.label : undefined,
+      type: rawType as MotionElement['type'],
+      d: typeof e.d === 'string' ? e.d : undefined,
+      points: typeof e.points === 'string' ? e.points : undefined,
+      x: toOptNum(e.x),
+      y: toOptNum(e.y),
+      width: toOptNum(e.width),
+      height: toOptNum(e.height),
+      rx: toOptNum(e.rx),
+      ry: toOptNum(e.ry),
+      cx: toOptNum(e.cx),
+      cy: toOptNum(e.cy),
+      r: toOptNum(e.r),
+      x1: toOptNum(e.x1),
+      y1: toOptNum(e.y1),
+      x2: toOptNum(e.x2),
+      y2: toOptNum(e.y2),
+      text: typeof e.text === 'string' ? e.text : undefined,
+      fontSize: toOptNum(e.fontSize),
+      fontWeight:
+        typeof e.fontWeight === 'number' || typeof e.fontWeight === 'string'
+          ? e.fontWeight
+          : undefined,
+      textAnchor:
+        e.textAnchor === 'start' || e.textAnchor === 'middle' || e.textAnchor === 'end'
+          ? e.textAnchor
+          : undefined,
+      fill: typeof e.fill === 'string' ? e.fill : undefined,
+      stroke: typeof e.stroke === 'string' ? e.stroke : undefined,
+      strokeWidth: toOptNum(e.strokeWidth),
+      strokeDasharray: typeof e.strokeDasharray === 'string' ? e.strokeDasharray : undefined,
+      opacity: opacityNum !== undefined ? Math.min(1, Math.max(0, opacityNum)) : undefined,
+      glow: typeof e.glow === 'boolean' ? e.glow : undefined,
+      anim,
+      delaySec: delayNum !== undefined ? Math.min(10, Math.max(0, delayNum)) : 0,
+      speed: speedNum !== undefined ? Math.min(8, Math.max(0.1, speedNum)) : 1,
+      amplitude: ampNum !== undefined ? Math.min(400, Math.max(-400, ampNum)) : 18,
+      originX: toOptNum(e.originX),
+      originY: toOptNum(e.originY),
+      orbitRadius: toOptNum(e.orbitRadius),
+      particleCount:
+        pCount !== undefined ? Math.min(12, Math.max(1, Math.round(pCount))) : undefined,
+      particleColor: typeof e.particleColor === 'string' ? e.particleColor : undefined,
+      particleRadius: pRad !== undefined ? Math.min(16, Math.max(2, pRad)) : undefined,
+    });
+  }
+
+  return {
+    backdropFrom: typeof stage.backdropFrom === 'string' ? stage.backdropFrom : undefined,
+    backdropTo: typeof stage.backdropTo === 'string' ? stage.backdropTo : undefined,
+    accentGlowColor: typeof stage.accentGlowColor === 'string' ? stage.accentGlowColor : undefined,
+    caption: typeof stage.caption === 'string' ? stage.caption : undefined,
+    elements,
+  };
 }
 
 export function normalizeStoryboard(
@@ -203,6 +382,7 @@ export function normalizeStoryboard(
 
     return {
       ...scene,
+      motionStage: sanitizeMotionStage(scene.motionStage),
       id: typeof scene.id === 'string' && scene.id.trim() ? scene.id : `scene-${idx + 1}`,
       durationSec,
       badge: typeof scene.badge === 'string' && scene.badge.trim() ? scene.badge : `0${idx + 1}`,
@@ -236,7 +416,7 @@ export function normalizeStoryboard(
       fallbackOverrides?.templateId ??
       (TemplateIdSchema.safeParse(input.templateId).success
         ? (input.templateId as TemplateId)
-        : 'system-explainer'),
+        : 'animated-scene'),
     themeId:
       fallbackOverrides?.themeId ??
       (ThemeIdSchema.safeParse(input.themeId).success

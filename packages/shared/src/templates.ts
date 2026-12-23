@@ -10,6 +10,15 @@ export interface TemplateDefinition {
 }
 
 export const TEMPLATE_DEFINITIONS: Record<TemplateId, TemplateDefinition> = {
+  'animated-scene': {
+    id: 'animated-scene',
+    name: 'Generative Motion Canvas',
+    styleReference: 'Kurzgesagt / Vox Animated Visual',
+    description:
+      'Bespoke AI-directed vector illustrations with real 60fps physics—spinning turbines, orbiting atoms, flowing fluid loops, sliding mechanisms, and glowing bursts.',
+    bestFor: 'Science, engineering, how anything works, biology & visual stories',
+    defaultAspectRatio: '16:9',
+  },
   'system-explainer': {
     id: 'system-explainer',
     name: 'System Explainer',
@@ -146,6 +155,32 @@ export function createDefaultScene(templateId: TemplateId, index: number): KineS
   const badge = `0${index + 1}`;
 
   switch (templateId) {
+    case 'animated-scene':
+      return {
+        id,
+        durationSec: 5,
+        badge,
+        headline: 'Kinetic Energy in Motion',
+        subheadline: 'Custom animated vector layers driven at 60fps with real motion physics.',
+        voiceoverScript:
+          'Every component on the canvas animates independently—from spinning rotors to glowing fluid streams.',
+        accentMetric: '60 FPS',
+        accentMetricLabel: 'VECTOR MOTION',
+        motionStage: {
+          backdropFrom: '#101828',
+          backdropTo: '#1D2939',
+          accentGlowColor: '#38BDF8',
+          caption: 'Custom Animated Illustration Stage',
+          elements: [
+            { id: 'ring-1', type: 'circle', cx: 500, cy: 280, r: 150, fill: 'none', stroke: '#38BDF8', strokeWidth: 2, strokeDasharray: '8 8', anim: 'spin', speed: 0.4, originX: 500, originY: 280 },
+            { id: 'core-glow', type: 'circle', cx: 500, cy: 280, r: 64, fill: '#F97316', glow: true, anim: 'pulse', speed: 1.5, amplitude: 14 },
+            { id: 'pulse-wave', type: 'circle', cx: 500, cy: 280, r: 80, fill: 'none', stroke: '#FBBF24', strokeWidth: 3, glow: true, anim: 'radiate', speed: 1.1, amplitude: 110 },
+            { id: 'orb-1', type: 'circle', cx: 500, cy: 280, r: 14, fill: '#38BDF8', glow: true, anim: 'orbit', originX: 500, originY: 280, orbitRadius: 150, speed: 1.4 },
+            { id: 'orb-2', type: 'circle', cx: 500, cy: 280, r: 11, fill: '#A78BFA', glow: true, anim: 'orbit', originX: 500, originY: 280, orbitRadius: 150, speed: 1.4, delaySec: 1.2 },
+            { id: 'lbl', type: 'text', x: 500, y: 495, text: 'ANIMATED CORE MECHANISM', fill: '#E2E8F0', fontSize: 18, fontWeight: 600, textAnchor: 'middle', anim: 'fade-in', delaySec: 0.3 },
+          ],
+        },
+      };
     case 'system-explainer':
       return {
         id,

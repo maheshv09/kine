@@ -99,7 +99,7 @@ export const StudioPage: React.FC = () => {
     setActiveSceneIndex(idx);
     const target = timings[idx];
     if (target) {
-      seekToFrame(target.startFrame);
+      seekToFrame(target.startFrame + Math.min(24, Math.floor(target.durationInFrames / 3)));
     }
   };
 
