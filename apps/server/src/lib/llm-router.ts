@@ -122,7 +122,7 @@ function extractJsonObject(text: string): unknown {
 async function callGemini(apiKey: string, model: string, userPrompt: string): Promise<string> {
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 28000);
+  const timeout = setTimeout(() => controller.abort(), 10000);
 
   try {
     const res = await fetch(endpoint, {
@@ -167,7 +167,7 @@ async function callGemini(apiKey: string, model: string, userPrompt: string): Pr
 async function callGroq(apiKey: string, model: string, userPrompt: string): Promise<string> {
   const endpoint = 'https://api.groq.com/openai/v1/chat/completions';
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 28000);
+  const timeout = setTimeout(() => controller.abort(), 14000);
 
   try {
     const res = await fetch(endpoint, {
