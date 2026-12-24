@@ -382,6 +382,8 @@ function analyzeAndTrimWav(
   script: string
 ): {
   buf: Buffer;
+  pcm: Buffer;
+  sampleRate: number;
   durationSec: number;
   wordTimings: WordTiming[];
   audioEnvelope: number[];
@@ -418,6 +420,8 @@ function analyzeAndTrimWav(
     const dur = Math.max(1.5, totalSamples / sampleRate);
     return {
       buf: Buffer.concat([header, pcm]),
+      pcm,
+      sampleRate,
       durationSec: dur,
       wordTimings: computeWordTimings(script, 0.06, Math.max(0.5, dur - 0.15)),
       audioEnvelope: Array(36).fill(0.4),
@@ -442,7 +446,8 @@ function analyzeAndTrimWav(
     if (rms > maxRms) maxRms = rms;
   }
 
-  const threshold = Math.max(0.012, maxRms * 0.06);
+  // Gentle silence threshold (0.004) so soft leading consonants ("F", "S", "Th", "H") are NEVER clipped!
+  const threshold = Math.min(0.006, Math.max(0.003, maxRms * 0.02));
   let firstSpeechWin = 0;
   let lastSpeechWin = numWins - 1;
   for (let w = 0; w < numWins; w++) {
@@ -458,9 +463,9 @@ function analyzeAndTrimWav(
     }
   }
 
-  // Keep crisp 60ms breath lead-in and 180ms natural tail
-  const trimStartWin = Math.max(0, firstSpeechWin - 6);
-  const trimEndWin = Math.min(numWins - 1, lastSpeechWin + 18);
+  // Keep generous 140ms lead-in safety pad and 240ms natural tail so zero syllables ever clip
+  const trimStartWin = Math.max(0, firstSpeechWin - 14);
+  const trimEndWin = Math.min(numWins - 1, lastSpeechWin + 24);
   const trimStartByte = trimStartWin * winSamples * 2;
   const trimEndByte = Math.min(pcm.length, (trimEndWin + 1) * winSamples * 2);
   const trimmedPcm =
@@ -469,9 +474,9 @@ function analyzeAndTrimWav(
   const trimmedSamples = Math.floor(trimmedPcm.length / 2);
   const trimmedDurationSec = Math.max(1.2, trimmedSamples / sampleRate);
 
-  const speechStartSec = Math.max(0.04, (firstSpeechWin - trimStartWin) * 0.01);
+  const speechStartSec = Math.max(0.06, (firstSpeechWin - trimStartWin) * 0.01);
   const speechEndSec = Math.min(
-    trimmedDurationSec - 0.05,
+    trimmedDurationSec - 0.08,
     Math.max(speechStartSec + 0.4, (lastSpeechWin - trimStartWin + 1) * 0.01)
   );
 
@@ -494,6 +499,8 @@ function analyzeAndTrimWav(
   const header = buildWavHeader(trimmedPcm.length, sampleRate);
   return {
     buf: Buffer.concat([header, trimmedPcm]),
+    pcm: trimmedPcm,
+    sampleRate,
     durationSec: trimmedDurationSec,
     wordTimings: computeWordTimings(script, speechStartSec, speechEndSec),
     audioEnvelope,
@@ -506,6 +513,8 @@ export async function synthesizeNeuralVoiceover(
   apiKey: string
 ): Promise<{
   audioUrl: string;
+  pcm: Buffer;
+  sampleRate: number;
   durationSec: number;
   wordTimings: WordTiming[];
   audioEnvelope: number[];
@@ -513,7 +522,12 @@ export async function synthesizeNeuralVoiceover(
   const cleaned = text.trim();
   if (!cleaned || !apiKey) return null;
 
-  const ttsModels = ['gemini-3.8-flash-lite-tts', 'gemini-2.5-flash-preview-tts'];
+  const ttsModels = [
+    'gemini-2.5-flash-preview-tts',
+    'gemini-3.8-flash-lite-tts',
+    'gemini-3.1-flash-tts-preview',
+    'gemini-3.8-flash-tts',
+  ];
 
   for (const model of ttsModels) {
     const controller = new AbortController();
@@ -561,6 +575,8 @@ export async function synthesizeNeuralVoiceover(
       const id = mediaCache.putAudio(analyzed.buf, 'audio/wav');
       return {
         audioUrl: `/api/media/audio/${id}.wav`,
+        pcm: analyzed.pcm,
+        sampleRate: analyzed.sampleRate,
         durationSec: analyzed.durationSec,
         wordTimings: analyzed.wordTimings,
         audioEnvelope: analyzed.audioEnvelope,
@@ -877,40 +893,94 @@ export async function enrichStoryboardMedia(
     }
   }
 
-  // Step 2: Synthesize crisp silence-trimmed Gemini Neural Voiceover with exact word timings & RMS envelope!
-  // Batch in groups of 4 so 8-scene long-form videos never hit free-tier burst rate limits
+  // Step 2: Synthesize crisp silence-trimmed Gemini Neural Voiceover with exact word timings & RMS envelope,
+  // AND stitch ALL scenes into ONE SINGLE CONTINUOUS MASTER WAV TRACK (zero scene-boundary buffering/cuts!)
+  const fps = storyboard.fps || 60;
   const finalScenes = [...scenesWithImages];
-  const batchSize = 4;
+  const scenePcms: Array<{ pcm: Buffer; sampleRate: number } | null> = new Array(finalScenes.length).fill(null);
+
+  const batchSize = 3;
   for (let start = 0; start < finalScenes.length; start += batchSize) {
     const slice = finalScenes.slice(start, start + batchSize);
     const results = await Promise.all(
       slice.map(async (sc) => {
-        if (!enableVoice || !sc.voiceoverScript) return sc;
+        if (!enableVoice || !sc.voiceoverScript) return { scene: sc, pcmInfo: null };
         const tts = await synthesizeNeuralVoiceover(
           sc.voiceoverScript,
           storyboard.voiceName || 'Kore',
           config.geminiApiKey
         );
-        if (!tts) return sc;
+        if (!tts) return { scene: sc, pcmInfo: null };
         voiceGenerated = true;
-        // Exact trimmed duration + crisp 0.35s breath before next cut (never chops mid-word!)
-        const syncedDuration = Math.max(2.6, Math.min(26.0, Number((tts.durationSec + 0.35).toFixed(2))));
+
+        // Frame-exact duration (exact multiple of 1/60s so getSceneTimings has ZERO cumulative drift!)
+        // Speech starts at +0.10s into the scene and ends with 0.35s breath before next cut
+        const leadInSec = 0.1;
+        const durationInFrames = Math.max(fps * 2, Math.ceil((leadInSec + tts.durationSec + 0.35) * fps));
+        const exactDurationSec = Number((durationInFrames / fps).toFixed(4));
+
+        // Shift wordTimings by exact leadInSec so subtitle highlight aligns to exact sample start
+        const shiftedTimings = tts.wordTimings.map((wt) => ({
+          word: wt.word,
+          startSec: Number((wt.startSec + leadInSec).toFixed(3)),
+          endSec: Number((wt.endSec + leadInSec).toFixed(3)),
+        }));
+
         return {
-          ...sc,
-          voiceoverAudioUrl: tts.audioUrl,
-          wordTimings: tts.wordTimings,
-          audioEnvelope: tts.audioEnvelope,
-          durationSec: syncedDuration,
+          scene: {
+            ...sc,
+            voiceoverAudioUrl: tts.audioUrl,
+            wordTimings: shiftedTimings,
+            audioEnvelope: tts.audioEnvelope,
+            durationSec: exactDurationSec,
+          },
+          pcmInfo: { pcm: tts.pcm, sampleRate: tts.sampleRate },
         };
       })
     );
-    results.forEach((sc, offset) => {
-      finalScenes[start + offset] = sc;
+    results.forEach((res, offset) => {
+      finalScenes[start + offset] = res.scene;
+      scenePcms[start + offset] = res.pcmInfo;
     });
   }
 
+  // Stitch all scene PCM clips into ONE continuous 24kHz mono master WAV track aligned to exact Remotion frames!
+  let masterAudioUrl: string | undefined;
+  const firstValidPcm = scenePcms.find(Boolean);
+  if (firstValidPcm) {
+    const sampleRate = firstValidPcm.sampleRate || 24000;
+    const leadInSec = 0.1;
+    let totalFrames = 0;
+    const sceneStartFrames: number[] = [];
+
+    for (const sc of finalScenes) {
+      sceneStartFrames.push(totalFrames);
+      const frames = Math.max(fps, Math.round(sc.durationSec * fps));
+      totalFrames += frames;
+    }
+
+    const totalDurationSec = totalFrames / fps;
+    const totalSamples = Math.ceil(totalDurationSec * sampleRate);
+    const masterPcm = Buffer.alloc(totalSamples * 2); // Zero-filled digital silence
+
+    for (let i = 0; i < finalScenes.length; i++) {
+      const pcmInfo = scenePcms[i];
+      if (!pcmInfo) continue;
+      const startSec = sceneStartFrames[i] / fps + leadInSec;
+      const byteOffset = Math.max(0, Math.round(startSec * sampleRate) * 2);
+      const copyLen = Math.min(pcmInfo.pcm.length, masterPcm.length - byteOffset);
+      if (copyLen > 0) {
+        pcmInfo.pcm.copy(masterPcm, byteOffset, 0, copyLen);
+      }
+    }
+
+    const masterWav = Buffer.concat([buildWavHeader(masterPcm.length, sampleRate), masterPcm]);
+    const masterId = mediaCache.putAudio(masterWav, 'audio/wav');
+    masterAudioUrl = `/api/media/audio/${masterId}.wav`;
+  }
+
   return {
-    storyboard: { ...storyboard, scenes: finalScenes },
+    storyboard: { ...storyboard, masterAudioUrl, scenes: finalScenes },
     voiceGenerated,
     imagesResolved,
   };

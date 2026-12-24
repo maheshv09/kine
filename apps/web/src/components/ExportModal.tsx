@@ -24,6 +24,7 @@ interface ExportModalProps {
   onClose: () => void;
   storyboard: KineStoryboard;
   voiceoverUrl: string | null;
+  masterAudioUrl?: string | null;
   passTier: PlanTier | null;
   onRequestUpgrade: (neededPlan: PlanTier) => void;
 }
@@ -35,6 +36,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   onClose,
   storyboard,
   voiceoverUrl,
+  masterAudioUrl = null,
   passTier,
   onRequestUpgrade,
 }) => {
@@ -77,6 +79,8 @@ export const ExportModal: React.FC<ExportModalProps> = ({
     storyboard.sfxEnabled ||
       (storyboard.musicMood && storyboard.musicMood !== 'none') ||
       voiceoverUrl ||
+      masterAudioUrl ||
+      storyboard.masterAudioUrl ||
       storyboard.scenes.some((s) => Boolean(s.voiceoverAudioUrl))
   );
 
@@ -151,6 +155,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
     const inputProps: KineCompositionProps = {
       storyboard,
       voiceoverUrl,
+      masterAudioUrl: masterAudioUrl || storyboard.masterAudioUrl || null,
       showWatermark: quality === '720p' && !hasStudioPass,
       mutedAudio: false,
     };

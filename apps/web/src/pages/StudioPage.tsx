@@ -29,6 +29,7 @@ import { ExportModal } from '../components/ExportModal';
 import { StudioInspector } from '../components/StudioInspector';
 import { useStudio } from '../context/StudioContext';
 import { generateStoryboardApi } from '../lib/api';
+import { usePreloadedAudioUrl } from '../lib/audio-preload';
 import { usePageMeta } from '../lib/seo';
 import { KineComposition } from '../remotion/KineComposition';
 
@@ -59,6 +60,17 @@ export const StudioPage: React.FC = () => {
   const [copiedJson, setCopiedJson] = useState(false);
 
   const playerRef = useRef<PlayerRef | null>(null);
+  const { blobUrl: preloadedMasterAudio, loading: loadingAudio } = usePreloadedAudioUrl(
+    storyboard.masterAudioUrl
+  );
+
+  // Start cleanly at frame 0 the instant the stitched master WAV finishes preloading into local RAM
+  useEffect(() => {
+    if (preloadedMasterAudio && playerRef.current) {
+      playerRef.current.seekTo(0);
+      setCurrentFrame(0);
+    }
+  }, [preloadedMasterAudio]);
 
   usePageMeta({
     title: `${storyboard.title} — kine. Studio`,
@@ -119,13 +131,13 @@ export const StudioPage: React.FC = () => {
   };
 
   const handleDuplicateScene = (idx: number) => {
-    if (storyboard.scenes.length >= 10) return;
+    if (storyboard.scenes.length >= 12) return;
     setStoryboard((prev) => {
       const copy = structuredClone(prev.scenes[idx]);
       copy.id = `scene-${Date.now().toString(36)}`;
       const next = [...prev.scenes];
       next.splice(idx + 1, 0, copy);
-      return { ...prev, scenes: next };
+      return { ...prev, masterAudioUrl: undefined, scenes: next };
     });
     setActiveSceneIndex(idx + 1);
   };
@@ -134,6 +146,7 @@ export const StudioPage: React.FC = () => {
     if (storyboard.scenes.length <= 1) return;
     setStoryboard((prev) => ({
       ...prev,
+      masterAudioUrl: undefined,
       scenes: prev.scenes.filter((_, i) => i !== idx),
     }));
     setActiveSceneIndex(Math.max(0, idx - 1));
@@ -146,7 +159,7 @@ export const StudioPage: React.FC = () => {
       const next = [...prev.scenes];
       const [moved] = next.splice(idx, 1);
       next.splice(targetIdx, 0, moved);
-      return { ...prev, scenes: next };
+      return { ...prev, masterAudioUrl: undefined, scenes: next };
     });
     setActiveSceneIndex(targetIdx);
   };
@@ -400,10 +413,11 @@ export const StudioPage: React.FC = () => {
                 ref={playerRef}
                 component={KineComposition}
                 inputProps={{
-                  storyboard,
+                  storyboard: loadingAudio ? { ...storyboard, masterAudioUrl: undefined } : storyboard,
                   voiceoverUrl,
+                  masterAudioUrl: loadingAudio ? null : preloadedMasterAudio,
                   showWatermark: false,
-                  mutedAudio: false,
+                  mutedAudio: loadingAudio,
                 }}
                 durationInFrames={totalFrames}
                 compositionWidth={dims.width}
@@ -411,7 +425,7 @@ export const StudioPage: React.FC = () => {
                 fps={60}
                 style={{ width: '100%', height: '100%' }}
                 controls
-                autoPlay
+                autoPlay={!loadingAudio}
                 loop
                 acknowledgeRemotionLicense
               />
@@ -540,6 +554,7 @@ export const StudioPage: React.FC = () => {
         onClose={() => setExportOpen(false)}
         storyboard={storyboard}
         voiceoverUrl={voiceoverUrl}
+        masterAudioUrl={preloadedMasterAudio}
         passTier={passTier}
         onRequestUpgrade={(neededPlan) => {
           setExportOpen(false);

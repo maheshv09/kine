@@ -41,6 +41,7 @@ export const VoiceoverPanel: React.FC<VoiceoverPanelProps> = ({
       const syncedDuration = Math.max(2.6, Math.min(26.0, Number((res.durationSec + 0.35).toFixed(2))));
       onUpdateStoryboard((prev) => ({
         ...prev,
+        masterAudioUrl: undefined,
         scenes: prev.scenes.map((sc, i) =>
           i === sceneIdx
             ? {

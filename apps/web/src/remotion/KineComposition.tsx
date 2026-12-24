@@ -27,6 +27,7 @@ import { ViralHookReelScene } from './templates/ViralHookReelScene';
 export interface KineCompositionProps {
   storyboard: KineStoryboard;
   voiceoverUrl?: string | null;
+  masterAudioUrl?: string | null;
   showWatermark?: boolean;
   mutedAudio?: boolean;
 }
@@ -59,6 +60,7 @@ const renderTemplateBody = (
 export const KineComposition: React.FC<KineCompositionProps> = ({
   storyboard,
   voiceoverUrl = null,
+  masterAudioUrl = null,
   showWatermark = false,
   mutedAudio = false,
 }) => {
@@ -68,7 +70,11 @@ export const KineComposition: React.FC<KineCompositionProps> = ({
   const whooshSfx = getSoftWhooshSfxUri();
   const ambientMusicUri = getAmbientMusicUri(storyboard.musicMood || 'cinematic');
   const isCinematic = storyboard.templateId === 'cinematic-explainer';
-  const hasAnySceneVoice = timings.some((t) => Boolean(t.scene.voiceoverAudioUrl));
+
+  // Prefer single continuous preloaded master narration track (zero scene-boundary buffering/cuts!)
+  const effectiveMasterVoice = voiceoverUrl || masterAudioUrl || storyboard.masterAudioUrl || null;
+  const hasAnySceneVoice =
+    Boolean(effectiveMasterVoice) || timings.some((t) => Boolean(t.scene.voiceoverAudioUrl));
 
   return (
     <>
@@ -104,29 +110,29 @@ export const KineComposition: React.FC<KineCompositionProps> = ({
             </SceneChrome>
           )}
 
-          {/* Per-scene AI Neural Voiceover (when user hasn't overridden with custom mic track) */}
-          {!voiceoverUrl && t.scene.voiceoverAudioUrl && !mutedAudio && (
+          {/* Per-scene audio fallback ONLY when no stitched masterAudioUrl exists (e.g., after manual scene edits) */}
+          {!effectiveMasterVoice && t.scene.voiceoverAudioUrl && !mutedAudio && (
             <Audio src={t.scene.voiceoverAudioUrl} volume={1} />
           )}
 
-          {/* Subtle synthesized micro-SFX on scene transition */}
-          {storyboard.sfxEnabled && !mutedAudio && (
-            <Audio src={t.index === 0 ? popSfx : whooshSfx} volume={0.26} />
+          {/* Micro-SFX only when not competing with a continuous narrated master track */}
+          {storyboard.sfxEnabled && !effectiveMasterVoice && !mutedAudio && (
+            <Audio src={t.index === 0 ? popSfx : whooshSfx} volume={0.24} />
           )}
         </Sequence>
       ))}
+
+      {/* SINGLE CONTINUOUS MASTER NARRATION TRACK (0ms seek latency, zero cuts between scenes!) */}
+      {effectiveMasterVoice && !mutedAudio && <Audio src={effectiveMasterVoice} volume={1} />}
 
       {/* Warm documentary ambient soundtrack bed (ducked cleanly underneath narration) */}
       {ambientMusicUri && !mutedAudio && (
         <Audio
           src={ambientMusicUri}
           loop
-          volume={voiceoverUrl || hasAnySceneVoice ? 0.2 : 0.32}
+          volume={hasAnySceneVoice ? 0.16 : 0.3}
         />
       )}
-
-      {/* Optional user-recorded or uploaded full human voiceover track */}
-      {voiceoverUrl && !mutedAudio && <Audio src={voiceoverUrl} volume={1} />}
     </>
   );
 };

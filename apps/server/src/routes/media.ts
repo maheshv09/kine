@@ -60,7 +60,7 @@ const ImageSearchSchema = z.object({
 export function createMediaRouter(config: ServerConfig): Hono {
   const router = new Hono();
 
-  // Stream cached Neural TTS WAV audio (same-origin, zero CORS issues for WebCodecs MP4 export)
+  // Stream cached Neural TTS WAV audio with full HTTP 206 Byte-Range support (zero Chrome seek glitches!)
   router.get('/audio/:file', (c) => {
     const file = c.req.param('file');
     const id = file.replace(/\.wav$/i, '');
@@ -69,11 +69,36 @@ export function createMediaRouter(config: ServerConfig): Hono {
       return c.json({ error: 'Audio clip expired or not found' }, 404);
     }
 
+    const total = entry.buf.length;
+    const rangeHeader = c.req.header('range');
+
+    if (rangeHeader) {
+      const match = rangeHeader.match(/bytes=(\d*)-(\d*)/);
+      if (match) {
+        const start = match[1] ? parseInt(match[1], 10) : 0;
+        const end = match[2] ? Math.min(total - 1, parseInt(match[2], 10)) : total - 1;
+        if (start >= 0 && start <= end && start < total) {
+          const slice = entry.buf.subarray(start, end + 1);
+          return new Response(new Uint8Array(slice), {
+            status: 206,
+            headers: {
+              'Content-Type': entry.mime,
+              'Content-Range': `bytes ${start}-${end}/${total}`,
+              'Content-Length': String(slice.length),
+              'Accept-Ranges': 'bytes',
+              'Cache-Control': 'public, max-age=3600',
+              'Access-Control-Allow-Origin': '*',
+            },
+          });
+        }
+      }
+    }
+
     return new Response(new Uint8Array(entry.buf), {
       status: 200,
       headers: {
         'Content-Type': entry.mime,
-        'Content-Length': String(entry.buf.length),
+        'Content-Length': String(total),
         'Accept-Ranges': 'bytes',
         'Cache-Control': 'public, max-age=3600',
         'Access-Control-Allow-Origin': '*',
@@ -217,7 +242,15 @@ export function createMediaRouter(config: ServerConfig): Hono {
     if (!result) {
       return c.json({ error: 'Neural TTS unavailable right now' }, 503);
     }
-    return c.json(result, 200);
+    return c.json(
+      {
+        audioUrl: result.audioUrl,
+        durationSec: result.durationSec,
+        wordTimings: result.wordTimings,
+        audioEnvelope: result.audioEnvelope,
+      },
+      200
+    );
   });
 
   // On-demand scene image search/swap from Studio Inspector

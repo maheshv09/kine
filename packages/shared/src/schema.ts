@@ -328,6 +328,7 @@ export const KineStoryboardSchema = z.object({
   sfxEnabled: z.boolean().default(true),
   musicMood: MusicMoodSchema.optional(),
   voiceName: VoiceNameSchema.optional(),
+  masterAudioUrl: z.string().optional(),
   brandTag: z.string().optional().default('kine.'),
   scenes: z.array(KineSceneSchema).min(1).max(12),
 });

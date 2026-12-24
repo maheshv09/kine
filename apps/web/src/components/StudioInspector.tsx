@@ -146,7 +146,15 @@ export const StudioInspector: React.FC<StudioInspectorProps> = ({
                   max={Math.max(18, Math.ceil(scene.durationSec))}
                   step={0.5}
                   value={scene.durationSec}
-                  onChange={(e) => updateActiveScene({ durationSec: Number(e.target.value) })}
+                  onChange={(e) =>
+                    onUpdateStoryboard((prev) => ({
+                      ...prev,
+                      masterAudioUrl: undefined,
+                      scenes: prev.scenes.map((s, idx) =>
+                        idx === activeSceneIndex ? { ...s, durationSec: Number(e.target.value) } : s
+                      ),
+                    }))
+                  }
                   className="mt-3 w-full accent-[#111113]"
                 />
               </div>
