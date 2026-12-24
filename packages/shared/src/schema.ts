@@ -47,6 +47,15 @@ export type VoiceName = z.infer<typeof VoiceNameSchema>;
 
 export const VisualModuleSchema = z.enum([
   'none',
+  'globe-3d',
+  'neural-3d',
+  'fluid-monsoon-cfd',
+  'atomic-reactor-3d',
+  'aerodynamic-cfd',
+  'cosmos-accretion-3d',
+  'stadium-hawkeye-3d',
+  'financial-wave-3d',
+  // Legacy aliases seamlessly mapped to the 8 3D Canvas engines
   'india-seasons-map',
   'nuclear-fission',
   'jet-turbine',
@@ -55,6 +64,16 @@ export const VisualModuleSchema = z.enum([
   'kinetic-stat-stage',
 ]);
 export type VisualModule = z.infer<typeof VisualModuleSchema>;
+
+export const ShaderBackdropSchema = z.enum([
+  'aurora-silk',
+  'nebula-cosmos',
+  'plasma-core',
+  'monsoon-fluid',
+  'prism-studio',
+  'golden-anamorphic',
+]);
+export type ShaderBackdrop = z.infer<typeof ShaderBackdropSchema>;
 
 export const TransitionStyleSchema = z.enum([
   'whip-pan',
@@ -270,6 +289,7 @@ export const KineSceneSchema = z.object({
   imageFit: z.enum(['cover', 'portrait-card']).optional(),
   imageAttribution: z.string().optional(),
   visualModule: VisualModuleSchema.optional(),
+  shaderBackdrop: ShaderBackdropSchema.optional(),
   highlightKeyword: z.string().optional(),
   transitionStyle: TransitionStyleSchema.optional(),
   cameraMotion: CameraMotionSchema.optional(),
@@ -471,12 +491,28 @@ const VALID_CAMERAS = new Set(['zoom-in', 'zoom-out', 'pan-left', 'pan-right', '
 const VALID_ATMOSPHERES = new Set(['none', 'rain', 'sunbeams', 'snow', 'embers', 'petals', 'stars', 'bokeh']);
 const VALID_MODULES = new Set([
   'none',
+  'globe-3d',
+  'neural-3d',
+  'fluid-monsoon-cfd',
+  'atomic-reactor-3d',
+  'aerodynamic-cfd',
+  'cosmos-accretion-3d',
+  'stadium-hawkeye-3d',
+  'financial-wave-3d',
   'india-seasons-map',
   'nuclear-fission',
   'jet-turbine',
   'orbital-cosmos',
   'heartbeat-flow',
   'kinetic-stat-stage',
+]);
+const VALID_SHADERS = new Set([
+  'aurora-silk',
+  'nebula-cosmos',
+  'plasma-core',
+  'monsoon-fluid',
+  'prism-studio',
+  'golden-anamorphic',
 ]);
 const VALID_TRANSITIONS = new Set(['whip-pan', 'zoom-punch', 'light-leak', 'crossfade']);
 
@@ -505,6 +541,8 @@ export function normalizeStoryboard(
     const atmosphere = VALID_ATMOSPHERES.has(rawAtmo) ? (rawAtmo as AtmosphereVfx) : undefined;
     const rawMod = typeof scene.visualModule === 'string' ? scene.visualModule.toLowerCase().trim() : '';
     const visualModule = VALID_MODULES.has(rawMod) ? (rawMod as VisualModule) : undefined;
+    const rawShader = typeof scene.shaderBackdrop === 'string' ? scene.shaderBackdrop.toLowerCase().trim() : '';
+    const shaderBackdrop = VALID_SHADERS.has(rawShader) ? (rawShader as ShaderBackdrop) : undefined;
     const rawTrans = typeof scene.transitionStyle === 'string' ? scene.transitionStyle.toLowerCase().trim() : '';
     const transitionStyle = VALID_TRANSITIONS.has(rawTrans) ? (rawTrans as TransitionStyle) : undefined;
 
@@ -513,6 +551,7 @@ export function normalizeStoryboard(
       cameraMotion,
       atmosphere,
       visualModule,
+      shaderBackdrop,
       transitionStyle,
       bRollQueries: Array.isArray(scene.bRollQueries)
         ? scene.bRollQueries.filter((q): q is string => typeof q === 'string' && q.trim().length > 0).slice(0, 3)

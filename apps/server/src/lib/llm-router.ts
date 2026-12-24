@@ -60,31 +60,26 @@ EACH SCENE MUST INCLUDE:
 
 TEMPLATE-SPECIFIC VISUAL DATA (REQUIRED IN EVERY SCENE):
 
-0. If templateId === "cinematic-explainer" (DEFAULT MULTI-BEAT VOX CINEMA + PROCEDURAL CUTAWAYS + AI VOICE):
+0. If templateId === "cinematic-explainer" (DEFAULT 3D SPATIAL HYPER-MOTION + GPU SHADERS + 3D PHYSICS + AI VOICE):
    Include in EVERY scene:
    - "visualQuery": concrete 2–4 word photographic subject search term for Beat 1 (e.g. "Thar Desert Rajasthan", "Kerala monsoon rain clouds", "Kashmir Himalayas snow", "Virat Kohli", "Sachin Tendulkar", "MS Dhoni", "Nuclear power plant", "Turbofan jet engine")
-   - "bRollQueries": array of 1–2 ADDITIONAL distinct 2–4 word visual queries for rapid B-roll cuts inside the same scene (e.g. ["Rajasthan sand dunes", "Indian summer sunset"] or ["Nuclear cooling tower", "Electricity power grid"]) so the camera cuts dynamically every 3–4 seconds instead of holding one static image!
-   - "highlightKeyword": 1 bold word from "headline" to sweep with an animated Vox highlighter brush
-   - "visualModule": choose a LIVE 60FPS HAND-CRAFTED PROCEDURAL SIMULATION CUTAWAY whenever it elevates the scene! Choose strictly from:
-     * "india-seasons-map" (for Indian seasons, monsoon winds, Indian climate/geography!)
-     * "nuclear-fission" (for nuclear reactors, uranium fission, nuclear power, atoms!)
-     * "jet-turbine" (for jet engines, turbines, aviation, propulsion!)
-     * "orbital-cosmos" (for space, black holes, gravity, planets, astronomy!)
-     * "heartbeat-flow" (for human heart, blood circulation, biology, electricity/fluid waves!)
-     * "kinetic-stat-stage" (for dramatic big-number milestones, sports records, finance stats!)
-     * "none" (when pure multi-shot B-roll cinema photography is best)
-     TIP: Use a matching "visualModule" on at least 1–2 scenes of any science/geography/tech explainer so real photography cuts directly into a live 60fps animated cutaway simulation!
+   - "bRollQueries": array of 1–2 ADDITIONAL distinct 2–4 word visual queries for Beat 3 B-roll cuts inside the same scene (e.g. ["Rajasthan sand dunes", "Indian summer sunset"] or ["Nuclear cooling tower", "Electricity power grid"])
+   - "highlightKeyword": 1 bold word from "headline" to highlight inside a luminous gradient kinetic pill
+   - "visualModule": choose a LIVE 60FPS 3D CANVAS PHYSICS / CFD SIMULATION ENGINE for every scene! Choose strictly from:
+     * "globe-3d" (3D rotating 1,050-point Fibonacci Earth globe with shooting 3D great-circle arcs — for India, countries, geopolitics, seasons, history, travel, global impact!)
+     * "fluid-monsoon-cfd" (650 curl-noise atmospheric fluid streamlines over 3D terrain mesh — for monsoon, weather, rain, wind, climate, ocean, nature!)
+     * "stadium-hawkeye-3d" (3D floodlit stadium arena bowl + live 3D parabolic Hawk-Eye ball trajectory — for cricket, Virat Kohli, Sachin, Dhoni, sports, athletes, champions!)
+     * "atomic-reactor-3d" (3D gyroscopic electromagnetic containment rings + plasma fission shockwaves — for nuclear reactors, physics, energy, chemistry, atoms, quantum, batteries!)
+     * "aerodynamic-cfd" (wind-tunnel velocity-colored Mach CFD streamlines + 3D rotor — for jet engines, rockets, cars, aviation, machines, speed!)
+     * "cosmos-accretion-3d" (Interstellar relativistic accretion disk + gravitational lensing — for black holes, space, stars, galaxies, universe, astrophysics!)
+     * "neural-3d" (3D rotating synaptic constellation with racing photon packets — for AI, brain, biology, computing, internet, science, innovation!)
+     * "financial-wave-3d" (3D holographic multi-ribbon horizon splines — for finance, startups, GDP, markets, records, economy, growth!)
+   - "shaderBackdrop": choose a REAL 60FPS WEBGL2 GPU FRAGMENT SHADER matching the scene! Choose strictly from:
+     * "aurora-silk" | "nebula-cosmos" | "plasma-core" | "monsoon-fluid" | "prism-studio" | "golden-anamorphic"
    - "visualPrompt": 1-sentence vivid visual description of the scene
    - "cameraMotion": vary across scenes! Choose from "zoom-in" | "zoom-out" | "pan-left" | "pan-right" | "drift-up"
-   - "atmosphere": match the exact scene mood! Choose from:
-     * "sunbeams" (summer, heat, sunshine, deserts, morning)
-     * "rain" (monsoon, storms, oceans, rainforests)
-     * "snow" (winter, mountains, Himalayas, Arctic)
-     * "embers" (sports stadiums, energy, fire, nuclear, rockets, drama)
-     * "petals" (spring, autumn, festivals, nature, gardens)
-     * "stars" (space, night sky, cosmos, astronomy)
-     * "bokeh" (portraits, cities, history, startups, documentaries)
-   - "moodColor": rich accent hex matching the scene (e.g. "#F59E0B" summer gold, "#38BDF8" monsoon blue, "#60A5FA" winter ice, "#E04F33" sports crimson, "#10B981" nature emerald)
+   - "atmosphere": "sunbeams" | "rain" | "snow" | "embers" | "petals" | "stars" | "bokeh"
+   - "moodColor": luminous accent hex matching the scene (e.g. "#6D5EF6" electric iris-violet, "#F59E0B" solar gold, "#38BDF8" monsoon cyan, "#F43F5E" stadium crimson, "#10B981" emerald)
 
 1. If templateId === "system-explainer":
    - "nodes": 3 to 4 objects: { "id": "n1", "label": "Short Name", "sublabel": "Tech Detail", "kind": "client"|"gateway"|"service"|"db"|"queue"|"cache", "metric": "optional", "highlight": boolean }

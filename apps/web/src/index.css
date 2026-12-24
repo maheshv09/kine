@@ -2,19 +2,21 @@
 
 @layer base {
   :root {
-    --kine-canvas: #faf8f4;
+    --kine-canvas: #fcfcff;
     --kine-surface: #ffffff;
-    --kine-linen: #f2efe9;
-    --kine-border: #e6e1d8;
-    --kine-ink: #111113;
-    --kine-muted: #635f59;
-    --kine-accent: #e04f33;
+    --kine-linen: #f4f3fa;
+    --kine-border: #e6e4f0;
+    --kine-ink: #0f0f14;
+    --kine-muted: #5e5c6c;
+    --kine-accent: #6d5ef6;
     --kine-emerald: #15803d;
   }
 
   html {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     background-color: var(--kine-canvas);
+    background-image: radial-gradient(ellipse 80% 50% at 50% -10%, rgba(109, 94, 246, 0.085), transparent);
+    background-attachment: fixed;
     color: var(--kine-ink);
     scroll-behavior: smooth;
   }
@@ -38,9 +40,9 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #d8d2c7;
+  background: #d5d2e4;
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #bab3a6;
+  background: #b5b0cd;
 }

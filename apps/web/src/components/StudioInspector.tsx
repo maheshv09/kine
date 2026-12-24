@@ -10,6 +10,7 @@ import {
   type KineScene,
   type KineStoryboard,
   type Pacing,
+  type ShaderBackdrop,
   type TemplateId,
   type VisualModule,
 } from '@kine/shared';
@@ -256,57 +257,14 @@ export const StudioInspector: React.FC<StudioInspectorProps> = ({
                   )}
                 </div>
 
-                {/* Camera Motion + Atmospheric VFX */}
+                {/* 3D Physics Engine + GPU WebGL Shader */}
                 <div className="grid grid-cols-2 gap-2">
                   <div>
                     <label className="font-mono-code block text-[10px] uppercase text-[#635F59]">
-                      Camera Motion
+                      3D Physics Engine
                     </label>
                     <select
-                      value={scene.cameraMotion || 'zoom-in'}
-                      onChange={(e) =>
-                        updateActiveScene({ cameraMotion: e.target.value as CameraMotion })
-                      }
-                      className="mt-1 w-full rounded-xl border border-[#E6E1D8] bg-white px-2.5 py-1.5 text-xs outline-none"
-                    >
-                      <option value="zoom-in">Slow Zoom In</option>
-                      <option value="zoom-out">Slow Zoom Out</option>
-                      <option value="pan-right">Pan Right</option>
-                      <option value="pan-left">Pan Left</option>
-                      <option value="drift-up">Drift Up</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="font-mono-code block text-[10px] uppercase text-[#635F59]">
-                      Atmosphere VFX
-                    </label>
-                    <select
-                      value={scene.atmosphere || 'bokeh'}
-                      onChange={(e) =>
-                        updateActiveScene({ atmosphere: e.target.value as AtmosphereVfx })
-                      }
-                      className="mt-1 w-full rounded-xl border border-[#E6E1D8] bg-white px-2.5 py-1.5 text-xs outline-none"
-                    >
-                      <option value="sunbeams">Golden Sunbeams</option>
-                      <option value="rain">Monsoon Rain</option>
-                      <option value="snow">Falling Snow</option>
-                      <option value="embers">Glowing Embers</option>
-                      <option value="petals">Drifting Petals</option>
-                      <option value="stars">Starfield</option>
-                      <option value="bokeh">Cinema Bokeh</option>
-                      <option value="none">Clean (None)</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <label className="font-mono-code block text-[10px] uppercase text-[#635F59]">
-                      Live Animation Cutaway
-                    </label>
-                    <select
-                      value={scene.visualModule || 'none'}
+                      value={scene.visualModule || 'neural-3d'}
                       onChange={(e) =>
                         updateActiveScene({
                           visualModule: e.target.value as VisualModule,
@@ -314,14 +272,52 @@ export const StudioInspector: React.FC<StudioInspectorProps> = ({
                       }
                       className="mt-1 w-full rounded-xl border border-[#E6E1D8] bg-white px-2.5 py-1.5 text-xs outline-none"
                     >
-                      <option value="none">Multi-Shot B-Roll Only</option>
-                      <option value="india-seasons-map">India Seasons Relief Map</option>
-                      <option value="nuclear-fission">Nuclear Fission &amp; Turbine Sim</option>
-                      <option value="jet-turbine">Turbofan Jet Cutaway</option>
-                      <option value="orbital-cosmos">Orbital Cosmos Grid</option>
-                      <option value="heartbeat-flow">Heartbeat / Fluid Wave</option>
-                      <option value="kinetic-stat-stage">3D Radial Stat Gauge</option>
+                      <option value="globe-3d">3D Earth &amp; Arcs</option>
+                      <option value="neural-3d">3D Neural Constellation</option>
+                      <option value="fluid-monsoon-cfd">Atmospheric CFD Flow</option>
+                      <option value="atomic-reactor-3d">3D Quantum / Fission Torus</option>
+                      <option value="aerodynamic-cfd">Wind-Tunnel Mach CFD</option>
+                      <option value="cosmos-accretion-3d">3D Black Hole Accretion</option>
+                      <option value="stadium-hawkeye-3d">3D Stadium &amp; Hawk-Eye</option>
+                      <option value="financial-wave-3d">3D Horizon Spline Waves</option>
                     </select>
+                  </div>
+
+                  <div>
+                    <label className="font-mono-code block text-[10px] uppercase text-[#635F59]">
+                      GPU WebGL Shader
+                    </label>
+                    <select
+                      value={scene.shaderBackdrop || 'aurora-silk'}
+                      onChange={(e) =>
+                        updateActiveScene({
+                          shaderBackdrop: e.target.value as ShaderBackdrop,
+                        })
+                      }
+                      className="mt-1 w-full rounded-xl border border-[#E6E1D8] bg-white px-2.5 py-1.5 text-xs outline-none"
+                    >
+                      <option value="aurora-silk">Aurora Silk</option>
+                      <option value="prism-studio">Prism Studio</option>
+                      <option value="nebula-cosmos">Nebula Cosmos</option>
+                      <option value="plasma-core">Plasma Core</option>
+                      <option value="monsoon-fluid">Monsoon Caustics</option>
+                      <option value="golden-anamorphic">Golden Anamorphic</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="font-mono-code block text-[10px] uppercase text-[#635F59]">
+                      Keyword Pill
+                    </label>
+                    <input
+                      type="text"
+                      value={scene.highlightKeyword || ''}
+                      onChange={(e) => updateActiveScene({ highlightKeyword: e.target.value })}
+                      placeholder="Auto-detected"
+                      className="mt-1 w-full rounded-xl border border-[#E6E1D8] bg-white px-2.5 py-1.5 text-xs outline-none"
+                    />
                   </div>
 
                   <div>
@@ -330,7 +326,7 @@ export const StudioInspector: React.FC<StudioInspectorProps> = ({
                     </label>
                     <input
                       type="color"
-                      value={scene.moodColor || '#E04F33'}
+                      value={scene.moodColor || '#6D5EF6'}
                       onChange={(e) => updateActiveScene({ moodColor: e.target.value })}
                       className="mt-1 h-8 w-full cursor-pointer rounded-xl border border-[#E6E1D8] bg-white p-1"
                     />

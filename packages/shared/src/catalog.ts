@@ -38,7 +38,8 @@ export const TEMPLATE_CATALOG: TemplateCatalogItem[] = [
           accentMetric: '45°C',
           accentMetricLabel: 'PEAK SUMMER',
           visualQuery: 'Thar Desert Rajasthan',
-          visualModule: 'india-seasons-map',
+          visualModule: 'globe-3d',
+          shaderBackdrop: 'golden-anamorphic',
           imageUrl:
             '/api/media/image?url=https%3A%2F%2Fthumb.wikimedia.org%2Fwikipedia%2Fcommons%2Fthumb%2F9%2F92%2FThar_desert_Rajasthan_India.jpg%2F1280px-Thar_desert_Rajasthan_India.jpg',
           imageFit: 'cover',
@@ -59,7 +60,8 @@ export const TEMPLATE_CATALOG: TemplateCatalogItem[] = [
           accentMetric: '75%',
           accentMetricLabel: 'ANNUAL RAINFALL',
           visualQuery: 'Kerala monsoon clouds hills',
-          visualModule: 'india-seasons-map',
+          visualModule: 'fluid-monsoon-cfd',
+          shaderBackdrop: 'monsoon-fluid',
           imageUrl:
             '/api/media/image?url=https%3A%2F%2Flive.staticflickr.com%2F3756%2F9421742217_bfefed0982_b.jpg',
           imageFit: 'cover',
@@ -80,7 +82,8 @@ export const TEMPLATE_CATALOG: TemplateCatalogItem[] = [
           accentMetric: '-5°C',
           accentMetricLabel: 'HIMALAYAN PEAKS',
           visualQuery: 'Kashmir Himalayas winter snow',
-          visualModule: 'india-seasons-map',
+          visualModule: 'globe-3d',
+          shaderBackdrop: 'aurora-silk',
           imageUrl:
             '/api/media/image?url=https%3A%2F%2Fthumb.wikimedia.org%2Fwikipedia%2Fcommons%2Fthumb%2Fb%2Fb7%2FKashmir%252C_aerial_view_of_snow-clad_mountains_-_20170201_161036.jpg%2F1280px-Kashmir%252C_aerial_view_of_snow-clad_mountains_-_20170201_161036.jpg',
           imageFit: 'cover',

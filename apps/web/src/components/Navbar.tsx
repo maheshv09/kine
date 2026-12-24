@@ -14,14 +14,14 @@ export const Navbar: React.FC<NavbarProps> = ({ passTier, onOpenPricing }) => {
   const isHome = location.pathname === '/';
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[#E6E1D8] bg-[#FAF8F4]/88 backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b border-[#E6E4F0] bg-[#FCFCFF]/88 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         {/* Clean lowercase wordmark */}
         <Link
           to="/"
-          className="font-display flex items-center gap-2 text-2xl font-semibold tracking-[-0.05em] text-[#111113]"
+          className="font-display flex items-center gap-2 text-2xl font-semibold tracking-[-0.05em] text-[#0F0F14]"
         >
-          <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#E04F33]" />
+          <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#6D5EF6]" />
           <span>kine.</span>
         </Link>
 

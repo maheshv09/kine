@@ -17,10 +17,10 @@ interface Particle {
 }
 
 const PASTEL_PALETTE = [
-  '#E04F33', // warm vermilion
+  '#6D5EF6', // iris violet
+  '#8B5CF6', // soft lavender-violet
   '#3B82F6', // pastel cobalt
-  '#D97706', // warm amber
-  '#2E7D5B', // editorial sage
+  '#E04F33', // warm vermilion accent
   '#64748B', // crisp slate
 ];
 

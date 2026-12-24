@@ -116,9 +116,15 @@ export const LandingPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF8F4] text-[#111113]">
-      {/* HERO SECTION WITH INTERACTIVE KINETIC MICRO-PARTICLES */}
-      <section className="relative overflow-hidden border-b border-[#E6E1D8]">
+    <div className="min-h-screen bg-[#FCFCFF] text-[#0F0F14]">
+      {/* HERO SECTION WITH CRISP WHITE + SUBTLE VIOLET AMBIENCE & KINETIC MICRO-PARTICLES */}
+      <section
+        className="relative overflow-hidden border-b border-[#E6E4F0]"
+        style={{
+          background:
+            'radial-gradient(ellipse 75% 55% at 50% 0%, rgba(109, 94, 246, 0.09) 0%, rgba(139, 92, 246, 0.03) 45%, #FCFCFF 100%)',
+        }}
+      >
         <KineticParticlesCanvas />
 
         <div className="relative z-10 mx-auto max-w-6xl px-4 pt-14 pb-18 sm:px-6 lg:px-8 lg:pt-20">
@@ -129,12 +135,12 @@ export const LandingPage: React.FC = () => {
             transition={{ type: 'spring', stiffness: 380, damping: 32 }}
             className="flex justify-center"
           >
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#E6E1D8] bg-white/90 px-3.5 py-1.5 text-xs font-medium text-[#635F59] shadow-xs backdrop-blur-xs">
-              <span className="inline-block h-2 w-2 rounded-full bg-[#15803D]" />
-              <span>100% Browser WebCodecs Rendering</span>
-              <span className="text-[#D4CEC2]">·</span>
-              <span className="font-mono-code font-semibold text-[#15803D]">
-                ₹49 India / $3.99 Global
+            <div className="inline-flex items-center gap-2 rounded-full border border-[#E2DFF5] bg-white/95 px-3.5 py-1.5 text-xs font-medium text-[#5E5C6C] shadow-xs backdrop-blur-xs">
+              <span className="inline-block h-2 w-2 rounded-full bg-[#6D5EF6]" />
+              <span>WebGL2 Shaders + 3D Physics Engine</span>
+              <span className="text-[#D4D0E8]">·</span>
+              <span className="font-mono-code font-semibold text-[#6D5EF6]">
+                ₹49/mo India · $3.99/mo Global
               </span>
             </div>
           </motion.div>
@@ -634,7 +640,7 @@ export const LandingPage: React.FC = () => {
                 </div>
                 <div className="font-display mt-2 flex items-baseline gap-2 text-4xl font-semibold text-[#111113]">
                   <span>{pricingRegion === 'IN' ? '₹49' : '$3.99'}</span>
-                  <span className="text-sm font-normal text-[#635F59]">one-time</span>
+                  <span className="text-sm font-normal text-[#635F59]">/ month</span>
                 </div>
                 <p className="mt-2 text-sm text-[#635F59]">
                   Built for Instagram Reels, YouTube Shorts, and X viral clips.
@@ -677,7 +683,7 @@ export const LandingPage: React.FC = () => {
                 </div>
                 <div className="font-display mt-2 flex items-baseline gap-2 text-4xl font-semibold">
                   <span>{pricingRegion === 'IN' ? '₹149' : '$9.99'}</span>
-                  <span className="text-sm font-normal text-[#FAF8F4]/65">one-time</span>
+                  <span className="text-sm font-normal text-[#FAF8F4]/65">/ month</span>
                 </div>
                 <p className="mt-2 text-sm text-[#FAF8F4]/75">
                   Full YouTube documentaries (1–3 min, 7–12 chapters) + unlimited Reels.

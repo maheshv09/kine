@@ -19,7 +19,7 @@ const AppShell: React.FC = () => {
   } = useStudio();
 
   return (
-    <div className="min-h-screen bg-[#FAF8F4] text-[#111113]">
+    <div className="min-h-screen bg-[#FCFCFF] text-[#0F0F14]">
       <Navbar
         passTier={passTier}
         onOpenPricing={() => openPricingModal('reel')}

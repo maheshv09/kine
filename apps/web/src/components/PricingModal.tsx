@@ -120,8 +120,8 @@ export const PricingModal: React.FC<PricingModalProps> = ({
           >
             <div className="flex items-start justify-between">
               <div>
-                <span className="font-mono-code inline-flex items-center rounded-full bg-[#15803D]/12 px-2.5 py-0.5 text-[11px] font-medium text-[#15803D]">
-                  ONE-TIME PASS · ZERO SUBSCRIPTION
+                <span className="font-mono-code inline-flex items-center rounded-full bg-[#6D5EF6]/12 px-2.5 py-0.5 text-[11px] font-medium text-[#6D5EF6]">
+                  JIO-EFFECT CREATOR SUBSCRIPTION
                 </span>
                 <h2 className="font-display mt-2 text-2xl font-semibold text-[#111113]">
                   Choose Your 1080p Studio Pass
@@ -223,7 +223,7 @@ export const PricingModal: React.FC<PricingModalProps> = ({
                   <span className="font-display text-3xl font-semibold text-[#111113]">
                     {displayPrice}
                   </span>
-                  <span className="ml-2 text-xs text-[#635F59]">one-time · zero renewal</span>
+                  <span className="ml-2 text-xs text-[#635F59]">/ month · cancel anytime</span>
                 </div>
                 <span className="font-mono-code text-xs text-[#635F59] line-through">
                   {anchorPrice}
