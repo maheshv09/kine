@@ -10,6 +10,7 @@ import {
   Loader2,
   Plus,
   Send,
+  Smartphone,
   Trash2,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -22,6 +23,7 @@ import {
   getSceneTimings,
   type AspectRatio,
   type TemplateId,
+  type VideoFormat,
 } from '@kine/shared';
 import { ExportModal } from '../components/ExportModal';
 import { StudioInspector } from '../components/StudioInspector';
@@ -40,11 +42,14 @@ export const StudioPage: React.FC = () => {
     setVoiceoverLabel,
     lastGenMeta,
     setLastGenMeta,
-    hasStudioPass,
-    setPricingOpen,
+    passTier,
+    openPricingModal,
   } = useStudio();
 
   const [promptInput, setPromptInput] = useState('');
+  const [videoFormat, setVideoFormat] = useState<VideoFormat>(
+    storyboard.videoFormat === 'long-form' ? 'long-form' : 'reel'
+  );
   const [lockedTemplate, setLockedTemplate] = useState<TemplateId | 'auto'>('auto');
   const [generating, setGenerating] = useState(false);
   const [genError, setGenError] = useState<string | null>(null);
@@ -153,11 +158,14 @@ export const StudioPage: React.FC = () => {
     setGenerating(true);
     setGenError(null);
     try {
+      const targetAspect: AspectRatio =
+        videoFormat === 'long-form' ? '16:9' : storyboard.aspectRatio === '1:1' ? '1:1' : '9:16';
       const res = await generateStoryboardApi({
         prompt: cleaned,
+        videoFormat,
         templateId: lockedTemplate === 'auto' ? undefined : lockedTemplate,
         themeId: storyboard.themeId,
-        aspectRatio: storyboard.aspectRatio,
+        aspectRatio: targetAspect,
         pacing: storyboard.pacing,
         voiceName: storyboard.voiceName,
       });
@@ -270,6 +278,40 @@ export const StudioPage: React.FC = () => {
           {/* AI Director Prompt Strip */}
           <div className="border-b border-[#E6E1D8] bg-[#FAF8F4] px-4 py-3">
             <form onSubmit={handleGenerate} className="flex flex-col gap-2 sm:flex-row">
+              {/* Reel (~30s) vs Long-Form (~75s+) Format Toggle */}
+              <div className="inline-flex shrink-0 items-center rounded-xl border border-[#E6E1D8] bg-[#F2EFE9] p-0.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setVideoFormat('reel');
+                    setStoryboard((prev) => ({ ...prev, videoFormat: 'reel', aspectRatio: '9:16' }));
+                  }}
+                  className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition-all ${
+                    videoFormat === 'reel'
+                      ? 'bg-[#111113] text-[#FAF8F4]'
+                      : 'text-[#635F59] hover:text-[#111113]'
+                  }`}
+                >
+                  <Smartphone className="h-3 w-3" />
+                  Reel (~30s)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setVideoFormat('long-form');
+                    setStoryboard((prev) => ({ ...prev, videoFormat: 'long-form', aspectRatio: '16:9' }));
+                  }}
+                  className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition-all ${
+                    videoFormat === 'long-form'
+                      ? 'bg-[#111113] text-[#FAF8F4]'
+                      : 'text-[#635F59] hover:text-[#111113]'
+                  }`}
+                >
+                  <Film className="h-3 w-3" />
+                  Long-Form (~75s)
+                </button>
+              </div>
+
               <select
                 value={lockedTemplate}
                 onChange={(e) => setLockedTemplate(e.target.value as TemplateId | 'auto')}
@@ -498,10 +540,10 @@ export const StudioPage: React.FC = () => {
         onClose={() => setExportOpen(false)}
         storyboard={storyboard}
         voiceoverUrl={voiceoverUrl}
-        hasStudioPass={hasStudioPass}
-        onRequestUpgrade={() => {
+        passTier={passTier}
+        onRequestUpgrade={(neededPlan) => {
           setExportOpen(false);
-          setPricingOpen(true);
+          openPricingModal(neededPlan);
         }}
       />
     </div>

@@ -9,7 +9,7 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from 'remotion';
-import type { AtmosphereVfx, BRollShot, KineScene, Pacing } from '@kine/shared';
+import type { AtmosphereVfx, BRollShot, KineScene, Pacing, WordTiming } from '@kine/shared';
 import { getSpringConfig } from '@kine/shared';
 import { ProceduralVisualModules } from '../components/ProceduralVisualModules';
 
@@ -286,25 +286,47 @@ const AtmosphereOverlay: React.FC<{
   );
 };
 
-/** Word-by-word karaoke captions + live breathing vocal waveform equalizer */
+/** Exact word-by-word karaoke captions + true PCM RMS vocal waveform equalizer */
 const KaraokeSubtitles: React.FC<{
   script: string;
+  wordTimings?: WordTiming[];
+  audioEnvelope?: number[];
   frame: number;
   fps: number;
   durationFrames: number;
   accentColor: string;
   isVertical: boolean;
-}> = ({ script, frame, fps, durationFrames, accentColor, isVertical }) => {
-  const words = script.trim().split(/\s+/).filter(Boolean);
+}> = ({ script, wordTimings, audioEnvelope, frame, fps, durationFrames, accentColor, isVertical }) => {
+  const words =
+    wordTimings && wordTimings.length > 0
+      ? wordTimings.map((w) => w.word)
+      : script.trim().split(/\s+/).filter(Boolean);
   if (words.length === 0) return null;
 
-  const activeSpan = Math.max(30, durationFrames - 24);
-  const progress = Math.min(0.999, Math.max(0, (frame - 6) / activeSpan));
-  const currentWordIndex = Math.floor(progress * words.length);
+  const currentSec = frame / fps;
+  let currentWordIndex = 0;
+
+  if (wordTimings && wordTimings.length > 0) {
+    // Exact millisecond lookup against silence-trimmed syllable-weighted word timings
+    const found = wordTimings.findIndex((wt) => currentSec < wt.endSec);
+    currentWordIndex = found === -1 ? wordTimings.length - 1 : found;
+  } else {
+    const activeSpan = Math.max(30, durationFrames - 20);
+    const progress = Math.min(0.999, Math.max(0, (frame - 4) / activeSpan));
+    currentWordIndex = Math.floor(progress * words.length);
+  }
+
   const chunkSize = isVertical ? 5 : 7;
   const chunkStart = Math.floor(currentWordIndex / chunkSize) * chunkSize;
   const visibleWords = words.slice(chunkStart, chunkStart + chunkSize);
-  const t = frame / fps;
+
+  // Sample real WAV RMS energy envelope if available so equalizer bars match actual voice loudness
+  const totalSec = Math.max(0.5, durationFrames / fps);
+  const envPos = Math.min(0.999, Math.max(0, currentSec / totalSec));
+  const envVal =
+    audioEnvelope && audioEnvelope.length > 0
+      ? audioEnvelope[Math.min(audioEnvelope.length - 1, Math.floor(envPos * audioEnvelope.length))]
+      : 0.45 + 0.35 * Math.abs(Math.sin(currentSec * 5.2));
 
   return (
     <div style={{ display: 'flex', justifyContent: 'center', width: '100%' }}>
@@ -322,10 +344,11 @@ const KaraokeSubtitles: React.FC<{
           boxShadow: '0 18px 48px rgba(0, 0, 0, 0.42)',
         }}
       >
-        {/* Live Animated Vocal Waveform Equalizer */}
+        {/* True RMS-Driven Vocal Waveform Equalizer */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 4, height: 32, flexShrink: 0 }}>
-          {Array.from({ length: 6 }).map((_, i) => {
-            const amp = 8 + Math.abs(Math.sin(t * (7.5 + i * 1.3) + i)) * 22;
+          {[0.65, 1.0, 0.85, 1.15, 0.9, 0.6].map((mult, i) => {
+            const jitter = 0.75 + 0.25 * Math.abs(Math.sin(currentSec * (9 + i * 1.9) + i));
+            const amp = Math.max(6, Math.min(30, 5 + envVal * 24 * mult * jitter));
             return (
               <div
                 key={i}
@@ -333,7 +356,7 @@ const KaraokeSubtitles: React.FC<{
                   width: 4,
                   height: amp,
                   borderRadius: 99,
-                  backgroundColor: i % 2 === 0 ? accentColor : 'rgba(255,255,255,0.65)',
+                  backgroundColor: i % 2 === 0 ? accentColor : 'rgba(255,255,255,0.68)',
                 }}
               />
             );
@@ -816,11 +839,13 @@ export const CinematicExplainerScene: React.FC<Props> = ({
           )}
         </div>
 
-        {/* Synced Word-by-Word Karaoke Subtitles + Live Vocal Waveform */}
+        {/* Synced Word-by-Word Karaoke Subtitles + True RMS Vocal Waveform */}
         {scene.voiceoverScript && (
           <div style={{ marginBottom: 14 }}>
             <KaraokeSubtitles
               script={scene.voiceoverScript}
+              wordTimings={scene.wordTimings}
+              audioEnvelope={scene.audioEnvelope}
               frame={frame}
               fps={fps}
               durationFrames={sceneDurationFrames}

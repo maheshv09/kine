@@ -9,13 +9,20 @@ import { TemplateDetailPage } from './pages/TemplateDetailPage';
 import { TemplatesHubPage } from './pages/TemplatesHubPage';
 
 const AppShell: React.FC = () => {
-  const { hasStudioPass, pricingOpen, setPricingOpen, setPassToken } = useStudio();
+  const {
+    passTier,
+    pricingOpen,
+    pricingDefaultPlan,
+    openPricingModal,
+    setPricingOpen,
+    setPassToken,
+  } = useStudio();
 
   return (
     <div className="min-h-screen bg-[#FAF8F4] text-[#111113]">
       <Navbar
-        hasStudioPass={hasStudioPass}
-        onOpenPricing={() => setPricingOpen(true)}
+        passTier={passTier}
+        onOpenPricing={() => openPricingModal('reel')}
       />
       <Routes>
         <Route path="/" element={<LandingPage />} />
@@ -27,7 +34,8 @@ const AppShell: React.FC = () => {
       <PricingModal
         open={pricingOpen}
         onClose={() => setPricingOpen(false)}
-        hasStudioPass={hasStudioPass}
+        defaultPlan={pricingDefaultPlan}
+        currentTier={passTier}
         onUnlocked={(token) => setPassToken(token)}
       />
     </div>

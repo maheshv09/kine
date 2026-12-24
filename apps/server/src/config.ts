@@ -23,6 +23,8 @@ export interface ServerConfig {
   razorpayWebhookSecret: string;
   dodoApiKey: string;
   dodoWebhookSecret: string;
+  pixabayApiKey: string;
+  coverrApiKey: string;
   pexelsApiKey: string;
   falApiKey: string;
   pollinationsApiKey: string;
@@ -46,6 +48,8 @@ export function loadConfig(): ServerConfig {
     razorpayWebhookSecret: (process.env.RAZORPAY_WEBHOOK_SECRET || '').trim(),
     dodoApiKey: (process.env.DODO_API_KEY || '').trim(),
     dodoWebhookSecret: (process.env.DODO_WEBHOOK_SECRET || '').trim(),
+    pixabayApiKey: (process.env.PIXABAY_API_KEY || '').trim(),
+    coverrApiKey: (process.env.COVERR_API_KEY || '').trim(),
     pexelsApiKey: (process.env.PEXELS_API_KEY || '').trim(),
     falApiKey: (process.env.FAL_KEY || '').trim(),
     pollinationsApiKey: (process.env.POLLINATIONS_API_KEY || '').trim(),

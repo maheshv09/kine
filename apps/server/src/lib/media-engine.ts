@@ -1,4 +1,4 @@
-import type { KineStoryboard, VoiceName } from '@kine/shared';
+import type { KineStoryboard, VoiceName, WordTiming } from '@kine/shared';
 import type { ServerConfig } from '../config.js';
 import { mediaCache } from './media-cache.js';
 
@@ -312,23 +312,13 @@ export async function resolveVisualForScene(
   return null;
 }
 
-function ensureWavBuffer(rawBuf: Buffer, mimeType: string): { buf: Buffer; durationSec: number } {
-  // Check if buffer already begins with "RIFF" WAV header
-  if (rawBuf.length > 44 && rawBuf.subarray(0, 4).toString('ascii') === 'RIFF') {
-    const byteRate = rawBuf.readUInt32LE(28) || 48000;
-    const durationSec = Math.max(1.5, (rawBuf.length - 44) / byteRate);
-    return { buf: rawBuf, durationSec };
-  }
-
-  // Otherwise wrap raw 24kHz 16-bit mono PCM (audio/L16) in a standard RIFF WAV header
-  const rateMatch = mimeType.match(/rate=(\d+)/i);
-  const sampleRate = rateMatch ? Number(rateMatch[1]) : 24000;
+function buildWavHeader(pcmBytes: number, sampleRate: number): Buffer {
   const numChannels = 1;
   const bitsPerSample = 16;
   const byteRate = sampleRate * numChannels * (bitsPerSample / 8);
   const header = Buffer.alloc(44);
   header.write('RIFF', 0);
-  header.writeUInt32LE(36 + rawBuf.length, 4);
+  header.writeUInt32LE(36 + pcmBytes, 4);
   header.write('WAVE', 8);
   header.write('fmt ', 12);
   header.writeUInt32LE(16, 16);
@@ -339,18 +329,187 @@ function ensureWavBuffer(rawBuf: Buffer, mimeType: string): { buf: Buffer; durat
   header.writeUInt16LE(numChannels * (bitsPerSample / 8), 32);
   header.writeUInt16LE(bitsPerSample, 34);
   header.write('data', 36);
-  header.writeUInt32LE(rawBuf.length, 40);
+  header.writeUInt32LE(pcmBytes, 40);
+  return header;
+}
 
-  const fullWav = Buffer.concat([header, rawBuf]);
-  const durationSec = Math.max(1.5, rawBuf.length / byteRate);
-  return { buf: fullWav, durationSec };
+function estimateSyllables(word: string): number {
+  const clean = word.toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (!clean) return 1;
+  if (/^\d+$/.test(clean)) return Math.max(1, Math.min(4, clean.length));
+  const groups = clean.match(/[aeiouy]+/g);
+  const count = groups ? groups.length : 1;
+  return Math.max(1, count - (clean.endsWith('e') && count > 1 ? 1 : 0));
+}
+
+function computeWordTimings(
+  script: string,
+  speechStartSec: number,
+  speechEndSec: number
+): WordTiming[] {
+  const words = script.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [];
+  const activeSpan = Math.max(0.4, speechEndSec - speechStartSec);
+
+  // Weight each word by syllable count + natural punctuation pause weight
+  const weights = words.map((w) => {
+    const syl = estimateSyllables(w);
+    const charBonus = Math.min(2.2, w.length / 5);
+    const commaPause = /[,;:]$/.test(w) ? 1.5 : 0;
+    const periodPause = /[.!?—–]$/.test(w) ? 2.6 : 0;
+    return Math.max(0.9, syl * 1.15 + charBonus * 0.45 + commaPause + periodPause);
+  });
+
+  const totalWeight = weights.reduce((a, b) => a + b, 0) || 1;
+  let cursor = speechStartSec;
+
+  return words.map((word, idx) => {
+    const dur = (weights[idx] / totalWeight) * activeSpan;
+    const startSec = Number(cursor.toFixed(3));
+    cursor += dur;
+    const endSec = Number(Math.min(speechEndSec, cursor).toFixed(3));
+    return { word, startSec, endSec };
+  });
+}
+
+/**
+ * Parses PCM samples from Gemini TTS WAV/L16, trims dead leading & trailing silence,
+ * computes a 36-bar real RMS loudness envelope, and computes syllable-weighted word timings.
+ */
+function analyzeAndTrimWav(
+  rawBuf: Buffer,
+  mimeType: string,
+  script: string
+): {
+  buf: Buffer;
+  durationSec: number;
+  wordTimings: WordTiming[];
+  audioEnvelope: number[];
+} {
+  let sampleRate = 24000;
+  let pcm: Buffer;
+
+  if (rawBuf.length > 44 && rawBuf.subarray(0, 4).toString('ascii') === 'RIFF') {
+    sampleRate = rawBuf.readUInt32LE(24) || 24000;
+    // Locate exact "data" subchunk dynamically
+    let offset = 12;
+    let dataStart = 44;
+    let dataSize = rawBuf.length - 44;
+    while (offset + 8 <= rawBuf.length) {
+      const chunkId = rawBuf.subarray(offset, offset + 4).toString('ascii');
+      const chunkSize = rawBuf.readUInt32LE(offset + 4);
+      if (chunkId === 'data') {
+        dataStart = offset + 8;
+        dataSize = Math.min(chunkSize, rawBuf.length - dataStart);
+        break;
+      }
+      offset += 8 + chunkSize;
+    }
+    pcm = rawBuf.subarray(dataStart, dataStart + dataSize);
+  } else {
+    const rateMatch = mimeType.match(/rate=(\d+)/i);
+    sampleRate = rateMatch ? Number(rateMatch[1]) : 24000;
+    pcm = rawBuf;
+  }
+
+  const totalSamples = Math.floor(pcm.length / 2);
+  if (totalSamples < 400) {
+    const header = buildWavHeader(pcm.length, sampleRate);
+    const dur = Math.max(1.5, totalSamples / sampleRate);
+    return {
+      buf: Buffer.concat([header, pcm]),
+      durationSec: dur,
+      wordTimings: computeWordTimings(script, 0.06, Math.max(0.5, dur - 0.15)),
+      audioEnvelope: Array(36).fill(0.4),
+    };
+  }
+
+  // Scan 10ms RMS energy windows to detect exact speech boundaries
+  const winSamples = Math.max(1, Math.floor(sampleRate * 0.01));
+  const numWins = Math.floor(totalSamples / winSamples);
+  const winRms: number[] = new Array(numWins);
+  let maxRms = 0.001;
+
+  for (let w = 0; w < numWins; w++) {
+    let sumSq = 0;
+    const base = w * winSamples;
+    for (let j = 0; j < winSamples; j++) {
+      const s = pcm.readInt16LE((base + j) * 2) / 32768;
+      sumSq += s * s;
+    }
+    const rms = Math.sqrt(sumSq / winSamples);
+    winRms[w] = rms;
+    if (rms > maxRms) maxRms = rms;
+  }
+
+  const threshold = Math.max(0.012, maxRms * 0.06);
+  let firstSpeechWin = 0;
+  let lastSpeechWin = numWins - 1;
+  for (let w = 0; w < numWins; w++) {
+    if (winRms[w] >= threshold) {
+      firstSpeechWin = w;
+      break;
+    }
+  }
+  for (let w = numWins - 1; w >= 0; w--) {
+    if (winRms[w] >= threshold) {
+      lastSpeechWin = w;
+      break;
+    }
+  }
+
+  // Keep crisp 60ms breath lead-in and 180ms natural tail
+  const trimStartWin = Math.max(0, firstSpeechWin - 6);
+  const trimEndWin = Math.min(numWins - 1, lastSpeechWin + 18);
+  const trimStartByte = trimStartWin * winSamples * 2;
+  const trimEndByte = Math.min(pcm.length, (trimEndWin + 1) * winSamples * 2);
+  const trimmedPcm =
+    trimEndByte > trimStartByte + 2000 ? pcm.subarray(trimStartByte, trimEndByte) : pcm;
+
+  const trimmedSamples = Math.floor(trimmedPcm.length / 2);
+  const trimmedDurationSec = Math.max(1.2, trimmedSamples / sampleRate);
+
+  const speechStartSec = Math.max(0.04, (firstSpeechWin - trimStartWin) * 0.01);
+  const speechEndSec = Math.min(
+    trimmedDurationSec - 0.05,
+    Math.max(speechStartSec + 0.4, (lastSpeechWin - trimStartWin + 1) * 0.01)
+  );
+
+  // Compute 36 normalized RMS bars for the live vocal waveform visualizer
+  const bucketCount = 36;
+  const bucketSamples = Math.max(1, Math.floor(trimmedSamples / bucketCount));
+  const audioEnvelope: number[] = [];
+  for (let b = 0; b < bucketCount; b++) {
+    let sumSq = 0;
+    const base = b * bucketSamples;
+    const end = Math.min(trimmedSamples, base + bucketSamples);
+    for (let j = base; j < end; j++) {
+      const s = trimmedPcm.readInt16LE(j * 2) / 32768;
+      sumSq += s * s;
+    }
+    const rms = Math.sqrt(sumSq / Math.max(1, end - base));
+    audioEnvelope.push(Number(Math.min(1, rms / Math.max(0.02, maxRms * 0.78)).toFixed(2)));
+  }
+
+  const header = buildWavHeader(trimmedPcm.length, sampleRate);
+  return {
+    buf: Buffer.concat([header, trimmedPcm]),
+    durationSec: trimmedDurationSec,
+    wordTimings: computeWordTimings(script, speechStartSec, speechEndSec),
+    audioEnvelope,
+  };
 }
 
 export async function synthesizeNeuralVoiceover(
   text: string,
   voiceName: VoiceName,
   apiKey: string
-): Promise<{ audioUrl: string; durationSec: number } | null> {
+): Promise<{
+  audioUrl: string;
+  durationSec: number;
+  wordTimings: WordTiming[];
+  audioEnvelope: number[];
+} | null> {
   const cleaned = text.trim();
   if (!cleaned || !apiKey) return null;
 
@@ -358,7 +517,7 @@ export async function synthesizeNeuralVoiceover(
 
   for (const model of ttsModels) {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 14000);
+    const timer = setTimeout(() => controller.abort(), 16000);
     try {
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
       const res = await fetch(endpoint, {
@@ -370,7 +529,7 @@ export async function synthesizeNeuralVoiceover(
             {
               parts: [
                 {
-                  text: `Read aloud warmly and smoothly like a broadcast documentary narrator (clear pacing, natural emphasis, no extra commentary): ${cleaned}`,
+                  text: `Read aloud crisply and naturally like a modern documentary narrator at a steady engaging pace (no intro or extra words): ${cleaned}`,
                 },
               ],
             },
@@ -398,11 +557,13 @@ export async function synthesizeNeuralVoiceover(
       if (!inline?.data) continue;
 
       const rawBuf = Buffer.from(inline.data, 'base64');
-      const { buf, durationSec } = ensureWavBuffer(rawBuf, inline.mimeType || 'audio/wav');
-      const id = mediaCache.putAudio(buf, 'audio/wav');
+      const analyzed = analyzeAndTrimWav(rawBuf, inline.mimeType || 'audio/wav', cleaned);
+      const id = mediaCache.putAudio(analyzed.buf, 'audio/wav');
       return {
         audioUrl: `/api/media/audio/${id}.wav`,
-        durationSec,
+        durationSec: analyzed.durationSec,
+        wordTimings: analyzed.wordTimings,
+        audioEnvelope: analyzed.audioEnvelope,
       };
     } catch {
       // Try next TTS model
@@ -412,6 +573,129 @@ export async function synthesizeNeuralVoiceover(
   }
 
   return null;
+}
+
+/** 100% Free & Active Pixabay HD Moving Video B-Roll (150k+ free clips, instant key at pixabay.com/api/docs/) */
+async function searchPixabayVideo(
+  query: string,
+  pixabayApiKey: string,
+  usedUrls: Set<string>
+): Promise<{ videoUrl: string; attribution: string } | null> {
+  if (!pixabayApiKey) return null;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 5500);
+  try {
+    const u = `https://pixabay.com/api/videos/?key=${encodeURIComponent(pixabayApiKey)}&q=${encodeURIComponent(query)}&per_page=5&safesearch=true`;
+    const res = await fetch(u, { signal: controller.signal });
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      hits?: Array<{
+        user?: string;
+        videos?: {
+          medium?: { url?: string };
+          large?: { url?: string };
+          small?: { url?: string };
+        };
+      }>;
+    };
+    for (const hit of data.hits || []) {
+      const url = hit.videos?.medium?.url || hit.videos?.large?.url || hit.videos?.small?.url;
+      if (url && !usedUrls.has(url)) {
+        usedUrls.add(url);
+        return {
+          videoUrl: `/api/media/video?url=${encodeURIComponent(url)}`,
+          attribution: `Pixabay Video · ${hit.user || 'Creator'}`,
+        };
+      }
+    }
+    return null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Free Coverr Curated HD Stock Video API (free demo key at coverr.co/developers) */
+async function searchCoverrVideo(
+  query: string,
+  coverrApiKey: string,
+  usedUrls: Set<string>
+): Promise<{ videoUrl: string; attribution: string } | null> {
+  if (!coverrApiKey) return null;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 5500);
+  try {
+    const u = `https://api.coverr.co/videos?query=${encodeURIComponent(query)}&page_size=4&urls=true`;
+    const res = await fetch(u, {
+      headers: { Authorization: `Bearer ${coverrApiKey}` },
+      signal: controller.signal,
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      hits?: Array<{
+        title?: string;
+        urls?: { mp4?: string; mp4_preview?: string };
+      }>;
+    };
+    for (const hit of data.hits || []) {
+      const url = hit.urls?.mp4 || hit.urls?.mp4_preview;
+      if (url && !usedUrls.has(url)) {
+        usedUrls.add(url);
+        return {
+          videoUrl: `/api/media/video?url=${encodeURIComponent(url)}`,
+          attribution: `Coverr · ${hit.title || 'HD Clip'}`,
+        };
+      }
+    }
+    return null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** 100% Free ZERO-KEY NASA HD Video Library (space, Earth, climate, storms, solar, rockets, science) */
+const NASA_KEYWORDS = /\b(space|planet|earth|star|galaxy|black hole|rocket|orbit|solar|moon|mars|satellite|climate|atmosphere|hurricane|storm|nasa|astronaut|cosmos|nebula|eclipse)\b/i;
+
+async function searchNasaVideo(
+  query: string,
+  usedUrls: Set<string>
+): Promise<{ videoUrl: string; attribution: string } | null> {
+  if (!NASA_KEYWORDS.test(query)) return null;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 5500);
+  try {
+    const u = `https://images-api.nasa.gov/search?q=${encodeURIComponent(query)}&media_type=video&page_size=4`;
+    const res = await fetch(u, { signal: controller.signal });
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      collection?: { items?: Array<{ href?: string; data?: Array<{ title?: string }> }> };
+    };
+    for (const item of data.collection?.items || []) {
+      if (!item.href) continue;
+      const assetsRes = await fetch(item.href, { signal: controller.signal });
+      if (!assetsRes.ok) continue;
+      const assets = (await assetsRes.json()) as string[];
+      const mp4 = assets.find((a) => /~medium\.mp4$|~small\.mp4$/i.test(a));
+      if (mp4) {
+        const httpsUrl = mp4.replace(/^http:\/\//i, 'https://');
+        if (!usedUrls.has(httpsUrl)) {
+          usedUrls.add(httpsUrl);
+          return {
+            videoUrl: `/api/media/video?url=${encodeURIComponent(httpsUrl)}`,
+            attribution: `NASA Video · ${item.data?.[0]?.title?.slice(0, 28) || 'Archive'}`,
+          };
+        }
+      }
+    }
+    return null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /** Optional ₹0 Free Pexels HD Moving Video B-Roll (activates automatically when PEXELS_API_KEY is set) */
@@ -540,11 +824,15 @@ export async function enrichStoryboardMedia(
       for (let sIdx = 0; sIdx < shotQueries.length; sIdx++) {
         const q = shotQueries[sIdx];
 
-        // 1. Optional ₹0 Free Pexels moving MP4 video B-roll (when PEXELS_API_KEY is configured)
-        if (config.pexelsApiKey && sIdx === 0) {
-          const pex = await searchPexelsVideo(q, config.pexelsApiKey, usedUrls);
-          if (pex) {
-            resolvedShots.push({ videoUrl: pex.videoUrl, imageFit: 'cover', attribution: pex.attribution });
+        // 1. Free Moving HD Video B-Roll: Pixabay -> Coverr -> Pexels -> Zero-Key NASA (space/earth/climate)
+        if (sIdx === 0) {
+          const vidHit =
+            (await searchPixabayVideo(q, config.pixabayApiKey, usedUrls)) ||
+            (await searchCoverrVideo(q, config.coverrApiKey, usedUrls)) ||
+            (await searchPexelsVideo(q, config.pexelsApiKey, usedUrls)) ||
+            (await searchNasaVideo(q, usedUrls));
+          if (vidHit) {
+            resolvedShots.push({ videoUrl: vidHit.videoUrl, imageFit: 'cover', attribution: vidHit.attribution });
             imagesResolved++;
             continue;
           }
@@ -589,25 +877,37 @@ export async function enrichStoryboardMedia(
     }
   }
 
-  // Step 2: Synthesize crisp Gemini Neural Voiceover for all scenes in parallel!
-  const finalScenes = await Promise.all(
-    scenesWithImages.map(async (sc) => {
-      if (!enableVoice || !sc.voiceoverScript) return sc;
-      const tts = await synthesizeNeuralVoiceover(
-        sc.voiceoverScript,
-        storyboard.voiceName || 'Kore',
-        config.geminiApiKey
-      );
-      if (!tts) return sc;
-      voiceGenerated = true;
-      const syncedDuration = Math.max(4.0, Math.min(14.5, Number((tts.durationSec + 0.65).toFixed(1))));
-      return {
-        ...sc,
-        voiceoverAudioUrl: tts.audioUrl,
-        durationSec: syncedDuration,
-      };
-    })
-  );
+  // Step 2: Synthesize crisp silence-trimmed Gemini Neural Voiceover with exact word timings & RMS envelope!
+  // Batch in groups of 4 so 8-scene long-form videos never hit free-tier burst rate limits
+  const finalScenes = [...scenesWithImages];
+  const batchSize = 4;
+  for (let start = 0; start < finalScenes.length; start += batchSize) {
+    const slice = finalScenes.slice(start, start + batchSize);
+    const results = await Promise.all(
+      slice.map(async (sc) => {
+        if (!enableVoice || !sc.voiceoverScript) return sc;
+        const tts = await synthesizeNeuralVoiceover(
+          sc.voiceoverScript,
+          storyboard.voiceName || 'Kore',
+          config.geminiApiKey
+        );
+        if (!tts) return sc;
+        voiceGenerated = true;
+        // Exact trimmed duration + crisp 0.35s breath before next cut (never chops mid-word!)
+        const syncedDuration = Math.max(2.6, Math.min(26.0, Number((tts.durationSec + 0.35).toFixed(2))));
+        return {
+          ...sc,
+          voiceoverAudioUrl: tts.audioUrl,
+          wordTimings: tts.wordTimings,
+          audioEnvelope: tts.audioEnvelope,
+          durationSec: syncedDuration,
+        };
+      })
+    );
+    results.forEach((sc, offset) => {
+      finalScenes[start + offset] = sc;
+    });
+  }
 
   return {
     storyboard: { ...storyboard, scenes: finalScenes },

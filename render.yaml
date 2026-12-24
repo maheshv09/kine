@@ -31,3 +31,9 @@ services:
         value: ""
       - key: DODO_WEBHOOK_SECRET
         value: ""
+      - key: PIXABAY_API_KEY
+        value: ""
+      - key: COVERR_API_KEY
+        value: ""
+      - key: FAL_KEY
+        value: ""

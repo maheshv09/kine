@@ -1,22 +1,45 @@
 import crypto from 'node:crypto';
 import { Hono } from 'hono';
+import { PlanTierSchema, type PlanTier } from '@kine/shared';
 import { z } from 'zod';
 import type { ServerConfig } from '../config.js';
 
 const CheckoutRequestSchema = z.object({
   region: z.enum(['IN', 'GLOBAL']).default('IN'),
+  plan: PlanTierSchema.default('reel'),
   email: z.string().email().optional(),
 });
 
 const VerifyRequestSchema = z.object({
   provider: z.enum(['demo', 'razorpay', 'dodo']),
+  plan: PlanTierSchema.default('reel'),
   orderId: z.string().min(1),
   paymentId: z.string().optional(),
   signature: z.string().optional(),
 });
 
-function issuePassToken(orderId: string, secret: string): string {
-  const payload = `kine_pass.${orderId}.${Date.now()}`;
+const PRICING_TABLE: Record<
+  PlanTier,
+  {
+    name: string;
+    IN: { currency: 'INR'; amount: number; paise: number; displayPrice: string };
+    GLOBAL: { currency: 'USD'; amount: number; cents: number; displayPrice: string };
+  }
+> = {
+  reel: {
+    name: 'Reel & Shorts Pass',
+    IN: { currency: 'INR', amount: 49, paise: 4900, displayPrice: '₹49' },
+    GLOBAL: { currency: 'USD', amount: 3.99, cents: 399, displayPrice: '$3.99' },
+  },
+  pro: {
+    name: 'Long-Form + Reel Pro Pass',
+    IN: { currency: 'INR', amount: 149, paise: 14900, displayPrice: '₹149' },
+    GLOBAL: { currency: 'USD', amount: 9.99, cents: 999, displayPrice: '$9.99' },
+  },
+};
+
+function issuePassToken(plan: PlanTier, orderId: string, secret: string): string {
+  const payload = `kine_pass.${plan}.${orderId}.${Date.now()}`;
   const sig = crypto
     .createHmac('sha256', secret || 'kine-studio-local-signing-key')
     .update(payload)
@@ -31,23 +54,27 @@ export function createPaymentsRouter(config: ServerConfig): Hono {
   router.get('/config', (c) => {
     const razorpayReady = Boolean(config.razorpayKeyId && config.razorpayKeySecret);
     const dodoReady = Boolean(config.dodoApiKey);
+    const inGateway = !config.demoPaymentsMode && razorpayReady ? 'razorpay' : 'demo';
+    const globalGateway = !config.demoPaymentsMode && dodoReady ? 'dodo' : 'demo';
 
     return c.json({
       demoMode: config.demoPaymentsMode,
+      tiers: {
+        reel: {
+          name: PRICING_TABLE.reel.name,
+          IN: { ...PRICING_TABLE.reel.IN, gateway: inGateway, razorpayKeyId: inGateway === 'razorpay' ? config.razorpayKeyId : null },
+          GLOBAL: { ...PRICING_TABLE.reel.GLOBAL, gateway: globalGateway },
+        },
+        pro: {
+          name: PRICING_TABLE.pro.name,
+          IN: { ...PRICING_TABLE.pro.IN, gateway: inGateway, razorpayKeyId: inGateway === 'razorpay' ? config.razorpayKeyId : null },
+          GLOBAL: { ...PRICING_TABLE.pro.GLOBAL, gateway: globalGateway },
+        },
+      },
+      // Legacy compatibility fields
       plans: {
-        IN: {
-          currency: 'INR',
-          amount: 49,
-          displayPrice: '₹49',
-          gateway: !config.demoPaymentsMode && razorpayReady ? 'razorpay' : 'demo',
-          razorpayKeyId: !config.demoPaymentsMode && razorpayReady ? config.razorpayKeyId : null,
-        },
-        GLOBAL: {
-          currency: 'USD',
-          amount: 3.99,
-          displayPrice: '$3.99',
-          gateway: !config.demoPaymentsMode && dodoReady ? 'dodo' : 'demo',
-        },
+        IN: { ...PRICING_TABLE.reel.IN, gateway: inGateway, razorpayKeyId: inGateway === 'razorpay' ? config.razorpayKeyId : null },
+        GLOBAL: { ...PRICING_TABLE.reel.GLOBAL, gateway: globalGateway },
       },
     });
   });
@@ -59,9 +86,10 @@ export function createPaymentsRouter(config: ServerConfig): Hono {
       return c.json({ error: 'Invalid checkout parameters' }, 400);
     }
 
-    const { region } = parsed.data;
+    const { region, plan } = parsed.data;
+    const priceSpec = PRICING_TABLE[plan];
 
-    // Production Razorpay Order Creation (India ₹49 = 4900 paise)
+    // Production Razorpay Order Creation (₹49 Reel / ₹149 Long-Form Pro)
     if (!config.demoPaymentsMode && region === 'IN' && config.razorpayKeyId && config.razorpayKeySecret) {
       const auth = Buffer.from(`${config.razorpayKeyId}:${config.razorpayKeySecret}`).toString('base64');
       const res = await fetch('https://api.razorpay.com/v1/orders', {
@@ -71,10 +99,10 @@ export function createPaymentsRouter(config: ServerConfig): Hono {
           Authorization: `Basic ${auth}`,
         },
         body: JSON.stringify({
-          amount: 4900,
+          amount: priceSpec.IN.paise,
           currency: 'INR',
-          receipt: `kine_${Date.now()}`,
-          notes: { product: 'Kine Studio Pass (One-Time)' },
+          receipt: `kine_${plan}_${Date.now()}`,
+          notes: { product: `Kine ${priceSpec.name} (One-Time)`, plan },
         }),
       });
 
@@ -85,6 +113,7 @@ export function createPaymentsRouter(config: ServerConfig): Hono {
       const order = (await res.json()) as { id: string; amount: number; currency: string };
       return c.json({
         provider: 'razorpay',
+        plan,
         orderId: order.id,
         amount: order.amount,
         currency: order.currency,
@@ -92,26 +121,29 @@ export function createPaymentsRouter(config: ServerConfig): Hono {
       });
     }
 
-    // Production Dodo Payments Checkout (Global $3.99)
+    // Production Dodo Payments Checkout ($3.99 Reel / $9.99 Long-Form Pro)
     if (!config.demoPaymentsMode && region === 'GLOBAL' && config.dodoApiKey) {
       return c.json({
         provider: 'dodo',
-        orderId: `dodo_${crypto.randomBytes(8).toString('hex')}`,
-        amount: 399,
+        plan,
+        orderId: `dodo_${plan}_${crypto.randomBytes(8).toString('hex')}`,
+        amount: priceSpec.GLOBAL.cents,
         currency: 'USD',
         checkoutReady: true,
       });
     }
 
     // Demo Mode Instant Pass Order
-    const orderId = `kine_demo_${crypto.randomBytes(6).toString('hex')}`;
+    const orderId = `kine_demo_${plan}_${crypto.randomBytes(5).toString('hex')}`;
+    const chosen = region === 'IN' ? priceSpec.IN : priceSpec.GLOBAL;
     return c.json({
       provider: 'demo',
       demoMode: true,
+      plan,
       orderId,
-      amount: region === 'IN' ? 49 : 3.99,
-      currency: region === 'IN' ? 'INR' : 'USD',
-      displayPrice: region === 'IN' ? '₹49' : '$3.99',
+      amount: chosen.amount,
+      currency: chosen.currency,
+      displayPrice: chosen.displayPrice,
     });
   });
 
@@ -122,7 +154,7 @@ export function createPaymentsRouter(config: ServerConfig): Hono {
       return c.json({ error: 'Invalid verification payload' }, 400);
     }
 
-    const { provider, orderId, paymentId, signature } = parsed.data;
+    const { provider, plan, orderId, paymentId, signature } = parsed.data;
 
     if (provider === 'razorpay') {
       if (!config.razorpayKeySecret || !paymentId || !signature) {
@@ -139,17 +171,17 @@ export function createPaymentsRouter(config: ServerConfig): Hono {
 
       return c.json({
         unlocked: true,
-        tier: 'studio-pass',
-        passToken: issuePassToken(orderId, config.razorpayKeySecret),
+        tier: plan,
+        passToken: issuePassToken(plan, orderId, config.razorpayKeySecret),
       });
     }
 
     if (provider === 'demo' && config.demoPaymentsMode) {
       return c.json({
         unlocked: true,
-        tier: 'studio-pass',
+        tier: plan,
         demoMode: true,
-        passToken: issuePassToken(orderId, 'kine-demo-pass'),
+        passToken: issuePassToken(plan, orderId, 'kine-demo-pass'),
       });
     }
 

@@ -2,12 +2,14 @@ import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ArrowRight, CheckCircle2 } from 'lucide-react';
 
+import type { PlanTier } from '@kine/shared';
+
 interface NavbarProps {
-  hasStudioPass: boolean;
+  passTier: PlanTier | null;
   onOpenPricing: () => void;
 }
 
-export const Navbar: React.FC<NavbarProps> = ({ hasStudioPass, onOpenPricing }) => {
+export const Navbar: React.FC<NavbarProps> = ({ passTier, onOpenPricing }) => {
   const location = useLocation();
   const isHome = location.pathname === '/';
 
@@ -58,10 +60,10 @@ export const Navbar: React.FC<NavbarProps> = ({ hasStudioPass, onOpenPricing }) 
 
         {/* Right actions */}
         <div className="flex items-center gap-3">
-          {hasStudioPass && (
+          {passTier && (
             <span className="font-mono-code hidden items-center gap-1.5 rounded-full border border-[#15803D]/25 bg-[#15803D]/10 px-3 py-1 text-xs font-medium text-[#15803D] sm:inline-flex">
               <CheckCircle2 className="h-3.5 w-3.5" />
-              Studio Pass Active
+              {passTier === 'pro' ? 'Long-Form Pro Active' : 'Reel Pass Active'}
             </span>
           )}
           <Link

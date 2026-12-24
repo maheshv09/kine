@@ -18,6 +18,23 @@ const ALLOWED_IMAGE_HOSTS = new Set([
   'v3.fal.media',
 ]);
 
+const ALLOWED_VIDEO_HOSTS = new Set([
+  'cdn.pixabay.com',
+  'player.vimeo.com',
+  'cdn.coverr.co',
+  'images-assets.nasa.gov',
+  'videos.pexels.com',
+]);
+
+function isAllowedVideoHost(hostname: string): boolean {
+  const lower = hostname.toLowerCase();
+  if (ALLOWED_VIDEO_HOSTS.has(lower)) return true;
+  if (lower.endsWith('.pixabay.com') || lower.endsWith('.coverr.co') || lower.endsWith('.pexels.com')) {
+    return true;
+  }
+  return false;
+}
+
 function isAllowedImageHost(hostname: string): boolean {
   const lower = hostname.toLowerCase();
   if (ALLOWED_IMAGE_HOSTS.has(lower)) return true;
@@ -129,6 +146,57 @@ export function createMediaRouter(config: ServerConfig): Hono {
       });
     } catch {
       return c.json({ error: 'Failed to fetch upstream image' }, 504);
+    } finally {
+      clearTimeout(timer);
+    }
+  });
+
+  // Same-origin CORS-safe HD video B-roll proxy (Pixabay / Coverr / NASA / Pexels)
+  router.get('/video', async (c) => {
+    const rawUrl = c.req.query('url');
+    if (!rawUrl) return c.json({ error: 'Missing url parameter' }, 400);
+
+    let parsed: URL;
+    try {
+      parsed = new URL(rawUrl);
+    } catch {
+      return c.json({ error: 'Invalid URL' }, 400);
+    }
+
+    if (parsed.protocol !== 'https:' || !isAllowedVideoHost(parsed.hostname)) {
+      return c.json({ error: 'Disallowed video host' }, 403);
+    }
+
+    const range = c.req.header('range');
+    const headers: Record<string, string> = {
+      'User-Agent': 'KineMotionStudio/1.0',
+    };
+    if (range) headers.Range = range;
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 18000);
+    try {
+      const upstream = await fetch(rawUrl, { headers, signal: controller.signal });
+      if (!upstream.ok && upstream.status !== 206) {
+        return c.json({ error: `Upstream video HTTP ${upstream.status}` }, 502);
+      }
+
+      const respHeaders = new Headers();
+      respHeaders.set('Content-Type', upstream.headers.get('content-type') || 'video/mp4');
+      respHeaders.set('Accept-Ranges', 'bytes');
+      respHeaders.set('Cache-Control', 'public, max-age=86400');
+      respHeaders.set('Access-Control-Allow-Origin', '*');
+      const contentLen = upstream.headers.get('content-length');
+      const contentRange = upstream.headers.get('content-range');
+      if (contentLen) respHeaders.set('Content-Length', contentLen);
+      if (contentRange) respHeaders.set('Content-Range', contentRange);
+
+      return new Response(upstream.body, {
+        status: upstream.status,
+        headers: respHeaders,
+      });
+    } catch {
+      return c.json({ error: 'Failed to stream upstream video' }, 504);
     } finally {
       clearTimeout(timer);
     }

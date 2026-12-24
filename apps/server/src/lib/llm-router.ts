@@ -117,6 +117,7 @@ TEMPLATE-SPECIFIC VISUAL DATA (REQUIRED IN EVERY SCENE):
 Write compelling, vivid, broadcast-ready scripts and pick crisp, real, iconic visualQuery terms so every single scene looks like a real documentary!`;
 
 function buildUserPrompt(req: GenerateRequest): string {
+  const format = req.videoFormat || 'reel';
   const parts = [`Create a complete Kine Director-JSON storyboard for:\n"${req.prompt}"`];
   if (req.templateId) {
     parts.push(`Locked templateId: "${req.templateId}" (populate its exact template-specific fields in every scene).`);
@@ -126,11 +127,22 @@ function buildUserPrompt(req: GenerateRequest): string {
   }
   if (req.aspectRatio) {
     parts.push(`Locked aspectRatio: "${req.aspectRatio}".`);
+  } else {
+    parts.push(`Default aspectRatio: "${format === 'long-form' ? '16:9' : '9:16'}".`);
   }
   if (req.pacing) {
     parts.push(`Locked pacing: "${req.pacing}".`);
   }
-  parts.push('Generate 3 distinct, escalating scenes with accurate facts, specific numbers, and tight copy.');
+
+  if (format === 'long-form') {
+    parts.push(
+      'VIDEO FORMAT: LONG-FORM YOUTUBE DOCUMENTARY ("videoFormat": "long-form"). Generate 7 rich, escalating chapters (total ~75–95 seconds): 1) Dramatic Hook, 2) Context / Origin, 3) Core Mechanism Part 1, 4) Core Mechanism Part 2, 5) Real-World Case / Example, 6) Key Numbers / Impact, 7) Future Outlook & Memorable Closing. Write engaging 16–22 word documentary narration per chapter with distinct visualQuery & bRollQueries on every chapter!'
+    );
+  } else {
+    parts.push(
+      'VIDEO FORMAT: SHORT / REEL ("videoFormat": "reel"). Generate 3 to 4 snappy, high-retention scenes (total ~25–35 seconds) with tight 11–16 word punchy narration per scene, vivid facts, and crisp visualQuery + bRollQueries.'
+    );
+  }
   return parts.join('\n');
 }
 
@@ -404,10 +416,12 @@ export async function generateStoryboardWithFailover(
           : await callGroq(config.groqApiKey, target.model, userPrompt);
 
       const parsedJson = extractJsonObject(rawText);
+      const format = req.videoFormat || 'reel';
       const normalized = normalizeStoryboard(parsedJson, {
         templateId: req.templateId,
+        videoFormat: format,
         themeId: req.themeId,
-        aspectRatio: req.aspectRatio,
+        aspectRatio: req.aspectRatio ?? (format === 'long-form' ? '16:9' : '9:16'),
         pacing: req.pacing,
         voiceName: req.voiceName,
       });

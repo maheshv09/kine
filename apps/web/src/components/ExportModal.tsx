@@ -15,6 +15,7 @@ import {
   getDimensions,
   getSceneTimings,
   type KineStoryboard,
+  type PlanTier,
 } from '@kine/shared';
 import { KineComposition, type KineCompositionProps } from '../remotion/KineComposition';
 
@@ -23,8 +24,8 @@ interface ExportModalProps {
   onClose: () => void;
   storyboard: KineStoryboard;
   voiceoverUrl: string | null;
-  hasStudioPass: boolean;
-  onRequestUpgrade: () => void;
+  passTier: PlanTier | null;
+  onRequestUpgrade: (neededPlan: PlanTier) => void;
 }
 
 type QualityTier = '720p' | '1080p';
@@ -34,9 +35,19 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   onClose,
   storyboard,
   voiceoverUrl,
-  hasStudioPass,
+  passTier,
   onRequestUpgrade,
 }) => {
+  const dims = getDimensions(storyboard.aspectRatio);
+  const { totalFrames, totalDurationSec } = getSceneTimings(storyboard);
+  const isLongForm =
+    storyboard.videoFormat === 'long-form' ||
+    storyboard.scenes.length > 4 ||
+    totalDurationSec > 48;
+  const requiredPlan: PlanTier = isLongForm ? 'pro' : 'reel';
+  const hasStudioPass =
+    passTier === 'pro' || (passTier === 'reel' && !isLongForm);
+
   const [quality, setQuality] = useState<QualityTier>(hasStudioPass ? '1080p' : '720p');
   const [capability, setCapability] = useState<CanRenderMediaOnWebResult | null>(null);
   const [checkingCap, setCheckingCap] = useState(false);
@@ -50,8 +61,6 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const abortRef = useRef<AbortController | null>(null);
-  const dims = getDimensions(storyboard.aspectRatio);
-  const { totalFrames, totalDurationSec } = getSceneTimings(storyboard);
 
   // Scale factor: 720p preview uses 0.6667x of 1080p dimensions (rounded to even pixels inside renderer)
   const scale = quality === '1080p' ? 1 : 0.6667;
@@ -121,7 +130,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
 
   const handleStartExport = async () => {
     if (quality === '1080p' && !hasStudioPass) {
-      onRequestUpgrade();
+      onRequestUpgrade(requiredPlan);
       return;
     }
 
@@ -296,7 +305,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                     </span>
                   ) : (
                     <span className="font-mono-code inline-flex items-center gap-1 rounded-full bg-[#111113] px-2 py-0.5 text-[11px] text-[#FAF8F4]">
-                      <Lock className="h-2.5 w-2.5" /> ₹49
+                      <Lock className="h-2.5 w-2.5" /> {isLongForm ? '₹149' : '₹49'}
                     </span>
                   )}
                 </div>
@@ -429,7 +438,9 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                   >
                     <Film className="h-4 w-4" />
                     {quality === '1080p' && !hasStudioPass
-                      ? 'Unlock 1080p Pass (₹49 / $3.99)'
+                      ? isLongForm
+                        ? 'Unlock Long-Form Pro (₹149 / $9.99)'
+                        : 'Unlock Reel Pass (₹49 / $3.99)'
                       : `Render ${quality} MP4`}
                   </button>
                 )}

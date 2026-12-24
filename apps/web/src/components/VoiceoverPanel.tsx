@@ -38,12 +38,18 @@ export const VoiceoverPanel: React.FC<VoiceoverPanelProps> = ({
     setTtsError(null);
     try {
       const res = await synthesizeSceneVoiceApi(script, storyboard.voiceName || 'Kore');
-      const syncedDuration = Math.max(4.0, Math.min(14.5, Number((res.durationSec + 0.65).toFixed(1))));
+      const syncedDuration = Math.max(2.6, Math.min(26.0, Number((res.durationSec + 0.35).toFixed(2))));
       onUpdateStoryboard((prev) => ({
         ...prev,
         scenes: prev.scenes.map((sc, i) =>
           i === sceneIdx
-            ? { ...sc, voiceoverAudioUrl: res.audioUrl, durationSec: syncedDuration }
+            ? {
+                ...sc,
+                voiceoverAudioUrl: res.audioUrl,
+                wordTimings: res.wordTimings,
+                audioEnvelope: res.audioEnvelope,
+                durationSec: syncedDuration,
+              }
             : sc
         ),
       }));

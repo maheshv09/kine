@@ -64,6 +64,19 @@ export const TransitionStyleSchema = z.enum([
 ]);
 export type TransitionStyle = z.infer<typeof TransitionStyleSchema>;
 
+export const VideoFormatSchema = z.enum(['reel', 'long-form']);
+export type VideoFormat = z.infer<typeof VideoFormatSchema>;
+
+export const PlanTierSchema = z.enum(['reel', 'pro']);
+export type PlanTier = z.infer<typeof PlanTierSchema>;
+
+export const WordTimingSchema = z.object({
+  word: z.string(),
+  startSec: z.number().min(0),
+  endSec: z.number().min(0),
+});
+export type WordTiming = z.infer<typeof WordTimingSchema>;
+
 export const BRollShotSchema = z.object({
   imageUrl: z.string().optional(),
   videoUrl: z.string().optional(),
@@ -237,7 +250,7 @@ export type MotionStage = z.infer<typeof MotionStageSchema>;
 
 export const KineSceneSchema = z.object({
   id: z.string().min(1),
-  durationSec: z.number().min(1.5).max(15).default(4.5),
+  durationSec: z.number().min(1.5).max(30).default(4.5),
   badge: z.string().optional().default('CHAPTER'),
   headline: z.string().min(1),
   subheadline: z.string().optional().default(''),
@@ -263,6 +276,8 @@ export const KineSceneSchema = z.object({
   atmosphere: AtmosphereVfxSchema.optional(),
   moodColor: z.string().optional(),
   voiceoverAudioUrl: z.string().optional(),
+  wordTimings: z.array(WordTimingSchema).optional(),
+  audioEnvelope: z.array(z.number().min(0).max(1)).optional(),
 
   // animated-scene (Generative Motion Canvas — bespoke animated illustrations)
   motionStage: MotionStageSchema.optional(),
@@ -303,6 +318,7 @@ export const KineStoryboardSchema = z.object({
   title: z.string().min(1),
   subtitle: z.string().optional().default(''),
   templateId: TemplateIdSchema,
+  videoFormat: VideoFormatSchema.optional(),
   themeId: ThemeIdSchema.default('warm-cream'),
   aspectRatio: AspectRatioSchema.default('16:9'),
   fps: z.number().int().min(24).max(60).default(60),
@@ -313,12 +329,13 @@ export const KineStoryboardSchema = z.object({
   musicMood: MusicMoodSchema.optional(),
   voiceName: VoiceNameSchema.optional(),
   brandTag: z.string().optional().default('kine.'),
-  scenes: z.array(KineSceneSchema).min(1).max(10),
+  scenes: z.array(KineSceneSchema).min(1).max(12),
 });
 export type KineStoryboard = z.infer<typeof KineStoryboardSchema>;
 
 export const GenerateRequestSchema = z.object({
   prompt: z.string().trim().min(3).max(800),
+  videoFormat: VideoFormatSchema.optional(),
   templateId: TemplateIdSchema.optional(),
   themeId: ThemeIdSchema.optional(),
   aspectRatio: AspectRatioSchema.optional(),
@@ -465,17 +482,20 @@ const VALID_TRANSITIONS = new Set(['whip-pan', 'zoom-punch', 'light-leak', 'cros
 export function normalizeStoryboard(
   raw: unknown,
   fallbackOverrides?: Partial<
-    Pick<KineStoryboard, 'templateId' | 'themeId' | 'aspectRatio' | 'pacing' | 'voiceName'>
+    Pick<
+      KineStoryboard,
+      'templateId' | 'videoFormat' | 'themeId' | 'aspectRatio' | 'pacing' | 'voiceName'
+    >
   >
 ): KineStoryboard {
   const input = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>;
   const rawScenes = Array.isArray(input.scenes) ? input.scenes : [];
 
-  const sanitizedScenes = rawScenes.slice(0, 8).map((s, idx) => {
+  const sanitizedScenes = rawScenes.slice(0, 12).map((s, idx) => {
     const scene = (typeof s === 'object' && s !== null ? s : {}) as Record<string, unknown>;
     const durationNum = Number(scene.durationSec);
     const durationSec = Number.isFinite(durationNum)
-      ? Math.min(15, Math.max(2, Number(durationNum.toFixed(1))))
+      ? Math.min(28, Math.max(2, Number(durationNum.toFixed(2))))
       : 5;
 
     const rawCam = typeof scene.cameraMotion === 'string' ? scene.cameraMotion.toLowerCase().trim() : '';
@@ -531,6 +551,13 @@ export function normalizeStoryboard(
       (TemplateIdSchema.safeParse(input.templateId).success
         ? (input.templateId as TemplateId)
         : 'cinematic-explainer'),
+    videoFormat:
+      fallbackOverrides?.videoFormat ??
+      (VideoFormatSchema.safeParse(input.videoFormat).success
+        ? (input.videoFormat as VideoFormat)
+        : sanitizedScenes.length >= 5
+          ? 'long-form'
+          : 'reel'),
     themeId:
       fallbackOverrides?.themeId ??
       (ThemeIdSchema.safeParse(input.themeId).success

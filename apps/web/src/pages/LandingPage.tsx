@@ -14,6 +14,7 @@ import {
   Play,
   ShieldCheck,
   Sliders,
+  Smartphone,
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
@@ -26,6 +27,7 @@ import {
   getSceneTimings,
   type AspectRatio,
   type KineStoryboard,
+  type VideoFormat,
 } from '@kine/shared';
 import { KineticParticlesCanvas } from '../components/KineticParticlesCanvas';
 import { useStudio } from '../context/StudioContext';
@@ -35,9 +37,10 @@ import { KineComposition } from '../remotion/KineComposition';
 
 export const LandingPage: React.FC = () => {
   const navigate = useNavigate();
-  const { setStoryboard, setLastGenMeta, hasStudioPass, setPricingOpen } = useStudio();
+  const { setStoryboard, setLastGenMeta, passTier, openPricingModal } = useStudio();
 
   const [prompt, setPrompt] = useState('');
+  const [videoFormat, setVideoFormat] = useState<VideoFormat>('reel');
   const [generating, setGenerating] = useState(false);
   const [genError, setGenError] = useState<string | null>(null);
   const [previewBoard, setPreviewBoard] = useState<KineStoryboard>(() =>
@@ -84,7 +87,8 @@ export const LandingPage: React.FC = () => {
     try {
       const res = await generateStoryboardApi({
         prompt: cleaned,
-        aspectRatio: previewBoard.aspectRatio,
+        videoFormat,
+        aspectRatio: videoFormat === 'long-form' ? '16:9' : '9:16',
         themeId: previewBoard.themeId,
       });
       setStoryboard(res.storyboard);
@@ -150,7 +154,7 @@ export const LandingPage: React.FC = () => {
             </p>
           </motion.div>
 
-          {/* Instant Hero Prompt Input Bar */}
+          {/* Instant Hero Prompt Input Bar + Reel vs Long-Form Selector */}
           <motion.form
             onSubmit={handleHeroGenerate}
             initial={{ opacity: 0, y: 18 }}
@@ -158,12 +162,46 @@ export const LandingPage: React.FC = () => {
             transition={{ type: 'spring', stiffness: 360, damping: 30, delay: 0.1 }}
             className="mx-auto mt-8 max-w-3xl"
           >
+            {/* Reel vs Long-Form Toggle Pills */}
+            <div className="mb-3 flex items-center justify-center">
+              <div className="inline-flex rounded-full border border-[#E6E1D8] bg-white p-1 shadow-xs">
+                <button
+                  type="button"
+                  onClick={() => setVideoFormat('reel')}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-medium transition-all ${
+                    videoFormat === 'reel'
+                      ? 'bg-[#111113] text-[#FAF8F4]'
+                      : 'text-[#635F59] hover:text-[#111113]'
+                  }`}
+                >
+                  <Smartphone className="h-3.5 w-3.5" />
+                  Reel / Short (9:16 · ~30s)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setVideoFormat('long-form')}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-medium transition-all ${
+                    videoFormat === 'long-form'
+                      ? 'bg-[#111113] text-[#FAF8F4]'
+                      : 'text-[#635F59] hover:text-[#111113]'
+                  }`}
+                >
+                  <Film className="h-3.5 w-3.5" />
+                  Long-Form Video (16:9 · ~75s+)
+                </button>
+              </div>
+            </div>
+
             <div className="flex flex-col gap-2 rounded-3xl border border-[#DDD7CB] bg-white p-2 shadow-[0_18px_50px_rgba(17,17,19,0.06)] sm:flex-row sm:items-center sm:rounded-full">
               <input
                 type="text"
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}
-                placeholder="Describe any topic: e.g. How Stripe prevents double charges..."
+                placeholder={
+                  videoFormat === 'long-form'
+                    ? 'Direct a 7-chapter YouTube documentary: e.g. How nuclear reactors power cities...'
+                    : 'Direct a 30s vertical Reel with AI voice: e.g. Seasons in India explained...'
+                }
                 className="w-full bg-transparent px-4 py-3 text-sm text-[#111113] placeholder:text-[#8E8980] outline-none sm:text-base"
               />
               <button
@@ -174,11 +212,17 @@ export const LandingPage: React.FC = () => {
                 {generating ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    Directing Scenes…
+                    {videoFormat === 'long-form' ? 'Directing 7 Chapters…' : 'Directing Reel…'}
                   </>
                 ) : (
                   <>
-                    <span>{prompt.trim() ? 'Generate Video' : 'Open Studio'}</span>
+                    <span>
+                      {prompt.trim()
+                        ? videoFormat === 'long-form'
+                          ? 'Generate Long Video'
+                          : 'Generate Reel'
+                        : 'Open Studio'}
+                    </span>
                     <ArrowRight className="h-4 w-4" />
                   </>
                 )}
@@ -506,13 +550,16 @@ export const LandingPage: React.FC = () => {
         </div>
       </section>
 
-      {/* PRICING SECTION */}
+      {/* PRICING SECTION — FREE SANDBOX vs REEL PASS vs LONG-FORM PRO PASS */}
       <section id="pricing" className="border-t border-[#E6E1D8] bg-white py-20">
-        <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
           <div className="text-center">
             <h2 className="font-display text-3xl font-semibold text-[#111113] sm:text-5xl">
-              Try free. Pay once to master in 1080p.
+              Separate pricing for Reels &amp; Long-Form. Pay once.
             </h2>
+            <p className="mx-auto mt-3 max-w-2xl text-sm text-[#635F59] sm:text-base">
+              Start free with 720p drafts. Unlock watermark-free 1080p 60fps local WebCodecs exports for either short-form Reels or full YouTube documentaries—zero monthly rent.
+            </p>
             <div className="mt-6 inline-flex rounded-full border border-[#E6E1D8] bg-[#FAF8F4] p-1">
               <button
                 type="button"
@@ -539,8 +586,8 @@ export const LandingPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="mt-10 grid gap-6 md:grid-cols-2">
-            {/* Free Tier */}
+          <div className="mt-10 grid gap-6 lg:grid-cols-3">
+            {/* Tier 1: Free Sandbox */}
             <div className="flex flex-col justify-between rounded-3xl border border-[#E6E1D8] bg-[#FAF8F4] p-7">
               <div>
                 <span className="font-mono-code text-xs uppercase text-[#635F59]">
@@ -550,12 +597,12 @@ export const LandingPage: React.FC = () => {
                   {pricingRegion === 'IN' ? '₹0' : '$0'}
                 </div>
                 <p className="mt-2 text-sm text-[#635F59]">
-                  No credit card. No signup wall. Start directing in 2 seconds.
+                  No credit card. Test both Reels and Long-Form videos immediately.
                 </p>
                 <ul className="mt-6 space-y-2.5 text-sm text-[#111113]">
                   {[
-                    'All 6 studio templates & 12 starter remixes',
-                    'AI Director generation (Gemini + Groq failover)',
+                    'Both Reel (~30s) & Long-Form (~75s) AI generation',
+                    'Gemini Neural Voiceover + Ambient Soundtrack',
                     'Unlimited zero-credit Quick Editor edits',
                     '720p 60fps local MP4 preview export',
                   ].map((item) => (
@@ -574,30 +621,73 @@ export const LandingPage: React.FC = () => {
               </Link>
             </div>
 
-            {/* Studio Pass */}
+            {/* Tier 2: Reel / Shorts Pass (₹49 / $3.99) */}
+            <div className="flex flex-col justify-between rounded-3xl border border-[#111113] bg-white p-7 shadow-xs">
+              <div>
+                <div className="flex items-center justify-between">
+                  <span className="font-mono-code text-xs uppercase text-[#E04F33]">
+                    Reel &amp; Shorts Pass
+                  </span>
+                  <span className="font-mono-code rounded-full bg-[#F2EFE9] px-2.5 py-0.5 text-[11px] font-medium text-[#111113]">
+                    9:16 · UP TO 45S
+                  </span>
+                </div>
+                <div className="font-display mt-2 flex items-baseline gap-2 text-4xl font-semibold text-[#111113]">
+                  <span>{pricingRegion === 'IN' ? '₹49' : '$3.99'}</span>
+                  <span className="text-sm font-normal text-[#635F59]">one-time</span>
+                </div>
+                <p className="mt-2 text-sm text-[#635F59]">
+                  Built for Instagram Reels, YouTube Shorts, and X viral clips.
+                </p>
+                <ul className="mt-6 space-y-2.5 text-sm text-[#111113]">
+                  {[
+                    'Unlimited 1080p 60fps watermark-free Reels (up to 4 scenes)',
+                    'Exact syllable-synced karaoke captions & live waveform',
+                    'All 8 templates, 6 live cutaway sims & 4 themes',
+                    'Commercial social rights · Zero subscriptions',
+                  ].map((item) => (
+                    <li key={item} className="flex items-start gap-2.5">
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#15803D]" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <button
+                type="button"
+                onClick={() => openPricingModal('reel')}
+                className="mt-8 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#111113] py-3 text-sm font-semibold text-[#FAF8F4] transition-colors hover:bg-[#27272B]"
+              >
+                {passTier === 'reel' || passTier === 'pro'
+                  ? 'Reel Pass Unlocked ✓'
+                  : `Unlock Reel Pass (${pricingRegion === 'IN' ? '₹49' : '$3.99'})`}
+              </button>
+            </div>
+
+            {/* Tier 3: Long-Form Pro Pass (₹149 / $9.99) */}
             <div className="flex flex-col justify-between rounded-3xl border-2 border-[#111113] bg-[#111113] p-7 text-[#FAF8F4]">
               <div>
                 <div className="flex items-center justify-between">
                   <span className="font-mono-code text-xs uppercase text-[#FAF8F4]/70">
-                    Kine Studio Pass
+                    Long-Form + Reel Pro
                   </span>
                   <span className="font-mono-code rounded-full bg-[#E04F33] px-2.5 py-0.5 text-[11px] font-medium text-white">
-                    ONE-TIME
+                    BEST VALUE
                   </span>
                 </div>
                 <div className="font-display mt-2 flex items-baseline gap-2 text-4xl font-semibold">
-                  <span>{pricingRegion === 'IN' ? '₹49' : '$3.99'}</span>
-                  <span className="text-sm font-normal text-[#FAF8F4]/65">forever</span>
+                  <span>{pricingRegion === 'IN' ? '₹149' : '$9.99'}</span>
+                  <span className="text-sm font-normal text-[#FAF8F4]/65">one-time</span>
                 </div>
                 <p className="mt-2 text-sm text-[#FAF8F4]/75">
-                  Own clean 1080p 60fps studio exports forever. Zero subscriptions.
+                  Full YouTube documentaries (1–3 min, 7–12 chapters) + unlimited Reels.
                 </p>
                 <ul className="mt-6 space-y-2.5 text-sm">
                   {[
-                    'Unlimited 1080p 60fps watermark-free MP4 exports',
-                    'Full commercial YouTube, Reels & client rights',
-                    'Custom corner brand wordmark & all 4 color themes',
-                    'Built-in voiceover recorder + micro-SFX mastering',
+                    'Unlimited 1080p 60fps Long-Form YouTube Videos (up to 12 scenes)',
+                    'Includes full Reel & Shorts Pass (9:16, 16:9, 1:1)',
+                    'Full multi-chapter Neural Voiceover + Ambient Score mastering',
+                    'Full commercial YouTube monetization & client rights forever',
                   ].map((item) => (
                     <li key={item} className="flex items-start gap-2.5">
                       <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#4ADE80]" />
@@ -608,12 +698,12 @@ export const LandingPage: React.FC = () => {
               </div>
               <button
                 type="button"
-                onClick={() => setPricingOpen(true)}
+                onClick={() => openPricingModal('pro')}
                 className="mt-8 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#FAF8F4] py-3 text-sm font-semibold text-[#111113] transition-colors hover:bg-[#EFECE4]"
               >
-                {hasStudioPass
-                  ? 'Studio Pass Active ✓'
-                  : `Unlock Studio Pass (${pricingRegion === 'IN' ? '₹49' : '$3.99'})`}
+                {passTier === 'pro'
+                  ? 'Long-Form Pro Active ✓'
+                  : `Unlock Long-Form Pro (${pricingRegion === 'IN' ? '₹149' : '$9.99'})`}
               </button>
             </div>
           </div>
