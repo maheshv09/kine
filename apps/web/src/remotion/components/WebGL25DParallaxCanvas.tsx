@@ -123,6 +123,16 @@ void main() {
   col.g = texture2D(u_tex, parallaxUv).g;
   col.b = texture2D(u_tex, clamp(parallaxUv - vec2(ca, 0.0), 0.005, 0.995)).b;
 
+  // GPU Unsharp-Mask Sharpening pass so 9:16 vertical crops look razor sharp!
+  vec2 px = 1.25 / max(u_res, vec2(1.0));
+  vec3 blur = (
+    texture2D(u_tex, clamp(parallaxUv + vec2(px.x, 0.0), 0.005, 0.995)).rgb +
+    texture2D(u_tex, clamp(parallaxUv - vec2(px.x, 0.0), 0.005, 0.995)).rgb +
+    texture2D(u_tex, clamp(parallaxUv + vec2(0.0, px.y), 0.005, 0.995)).rgb +
+    texture2D(u_tex, clamp(parallaxUv - vec2(0.0, px.y), 0.005, 0.995)).rgb
+  ) * 0.25;
+  col = clamp(col + (col - blur) * 0.42, 0.0, 1.0);
+
   // Cinematic S-curve contrast + subtle saturation boost
   float l = luma(col);
   col = mix(vec3(l), col, 1.12);
@@ -284,8 +294,8 @@ export const WebGL25DParallaxCanvas: React.FC<WebGL25DParallaxCanvasProps> = ({
   );
 
   const isVertical = height > width;
-  const renderW = isVertical ? 648 : 1152;
-  const renderH = isVertical ? 1152 : 648;
+  const renderW = isVertical ? 720 : 1280;
+  const renderH = isVertical ? 1280 : 720;
 
   useEffect(() => {
     const cached = loadedImageCache.get(imageUrl);

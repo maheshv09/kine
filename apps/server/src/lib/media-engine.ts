@@ -38,10 +38,35 @@ function isUnwantedHumanBioForPlaceQuery(
   return HUMAN_BIO_DESCRIPTION_RE.test(bioSignal);
 }
 
-function isGoodImageUrl(url: string, title = ''): boolean {
+/** Rejects archival photos from a different tournament/event year (e.g. 2011 WC or 2019 WC when topic is 2026!) */
+function hasConflictingEventYear(
+  targetContext: string,
+  url: string,
+  title = ''
+): boolean {
+  const targetYears = Array.from(targetContext.matchAll(/\b(19\d{2}|20\d{2})\b/g)).map((m) =>
+    Number(m[1])
+  );
+  if (targetYears.length === 0) return false;
+  const maxTargetYear = Math.max(...targetYears);
+  // Only enforce strict anti-old-year filtering for modern/recent topics (2022+)
+  if (maxTargetYear < 2022) return false;
+
+  const candidateText = `${decodeURIComponent(url)} ${title}`;
+  const candidateYears = Array.from(candidateText.matchAll(/\b(19\d{2}|20\d{2})\b/g)).map((m) =>
+    Number(m[1])
+  );
+  // If the candidate image explicitly tags an older year (more than 2 years before targetYear, e.g. 2011 vs 2026), reject it!
+  return candidateYears.some((y) => y < maxTargetYear - 2 && !targetYears.includes(y));
+}
+
+function isGoodImageUrl(url: string, title = '', targetContext = ''): boolean {
   const lower = url.toLowerCase();
   const titleLower = title.toLowerCase();
   if (lower.includes('.svg') || lower.includes('.gif') || lower.includes('.tif') || lower.includes('.pdf')) {
+    return false;
+  }
+  if (targetContext && hasConflictingEventYear(targetContext, url, title)) {
     return false;
   }
   if (
@@ -169,13 +194,16 @@ async function searchExactWikipediaSubject(
         }
 
         const img =
-          sum.originalimage && sum.originalimage.width <= 1920 && sum.originalimage.width >= 560
+          sum.originalimage && sum.originalimage.width <= 2400 && sum.originalimage.width >= 760
             ? sum.originalimage
             : sum.thumbnail;
-        if (!img?.source || !isGoodImageUrl(img.source, sum.title || '')) continue;
-        const upgradedUrl = img.source.replace(/\/\d+px-/, '/1280px-');
+        if (!img?.source || !isGoodImageUrl(img.source, sum.title || '', `${cleaned} ${contextHint}`)) {
+          continue;
+        }
+        const upgradedUrl = img.source.replace(/\/\d+px-/, '/1600px-');
         if (usedUrls.has(img.source) || usedUrls.has(upgradedUrl)) continue;
-        if (img.width < 360 && img.height < 360) continue;
+        // Enforce crisp HD resolution so 9:16 vertical crop never stretches a blurry low-res thumbnail
+        if (img.width < 680 && img.height < 680) continue;
 
         const isPortrait = img.height > img.width * 1.08;
         return {
@@ -196,9 +224,13 @@ async function searchExactWikipediaSubject(
   return null;
 }
 
-async function searchWikipediaImage(query: string, usedUrls: Set<string>): Promise<ResolvedImage | null> {
+async function searchWikipediaImage(
+  query: string,
+  contextHint: string,
+  usedUrls: Set<string>
+): Promise<ResolvedImage | null> {
   try {
-    const u = `https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrnamespace=0&gsrsearch=${encodeURIComponent(query)}&gsrlimit=6&prop=pageimages&pithumbsize=1280&pilicense=any&format=json`;
+    const u = `https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrnamespace=0&gsrsearch=${encodeURIComponent(query)}&gsrlimit=6&prop=pageimages&pithumbsize=1600&pilicense=any&format=json`;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 5500);
     try {
@@ -221,9 +253,11 @@ async function searchWikipediaImage(query: string, usedUrls: Set<string>): Promi
       );
       for (const p of pages) {
         const thumb = p.thumbnail;
-        if (!thumb?.source || !isGoodImageUrl(thumb.source, p.title || '')) continue;
+        if (!thumb?.source || !isGoodImageUrl(thumb.source, p.title || '', `${query} ${contextHint}`)) {
+          continue;
+        }
         if (usedUrls.has(thumb.source)) continue;
-        if (thumb.width < 420 && thumb.height < 420) continue;
+        if (thumb.width < 720 && thumb.height < 720) continue;
         // Require title relevance so unrelated mentions don't sneak through
         const titleLower = (p.title || '').toLowerCase();
         if (queryTokens.length > 0 && !queryTokens.some((tok) => titleLower.includes(tok))) {
@@ -292,9 +326,13 @@ async function searchOpenverseImage(query: string, usedUrls: Set<string>): Promi
   }
 }
 
-async function searchWikimediaCommonsImage(query: string, usedUrls: Set<string>): Promise<ResolvedImage | null> {
+async function searchWikimediaCommonsImage(
+  query: string,
+  contextHint: string,
+  usedUrls: Set<string>
+): Promise<ResolvedImage | null> {
   try {
-    const u = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=${encodeURIComponent(query)}&gsrlimit=6&prop=imageinfo&iiprop=url|size|mime&iiurlwidth=1280&format=json`;
+    const u = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=${encodeURIComponent(query)}&gsrlimit=8&prop=imageinfo&iiprop=url|size|mime&iiurlwidth=1600&format=json`;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 5500);
     try {
@@ -304,19 +342,22 @@ async function searchWikimediaCommonsImage(query: string, usedUrls: Set<string>)
         query?: {
           pages?: Record<
             string,
-            { imageinfo?: Array<{ thumburl?: string; url?: string; width?: number; height?: number; mime?: string }> }
+            {
+              title?: string;
+              imageinfo?: Array<{ thumburl?: string; url?: string; width?: number; height?: number; mime?: string }>;
+            }
           >;
         };
       };
       for (const p of Object.values(data.query?.pages || [])) {
         const info = p.imageinfo?.[0];
         const url = info?.thumburl || info?.url;
-        if (!url || !isGoodImageUrl(url)) continue;
+        if (!url || !isGoodImageUrl(url, p.title || '', `${query} ${contextHint}`)) continue;
         if (!info?.mime || !/^image\/(jpeg|png|webp)/.test(info.mime)) continue;
         if (usedUrls.has(url)) continue;
         const w = info.width || 1280;
         const h = info.height || 720;
-        if (w < 640) continue;
+        if (w < 820) continue;
 
         return {
           rawUrl: url,
@@ -349,8 +390,8 @@ export async function resolveVisualForScene(
   // STRICT VERIFIED SOURCES ONLY (Wikipedia + Wikimedia Commons — Openverse removed to prevent anime/poster mismatches!)
   const [exactWiki, commonsExact, wikiHit] = await Promise.all([
     searchExactWikipediaSubject(cleanQuery, fallbackKeywords, usedUrls),
-    searchWikimediaCommonsImage(cleanQuery, usedUrls),
-    searchWikipediaImage(cleanQuery, usedUrls),
+    searchWikimediaCommonsImage(cleanQuery, fallbackKeywords, usedUrls),
+    searchWikipediaImage(cleanQuery, fallbackKeywords, usedUrls),
   ]);
 
   if (exactWiki && (!isPlaceQuery || exactWiki.imageFit === 'cover')) {
@@ -381,7 +422,7 @@ export async function resolveVisualForScene(
   const sliceCount = isPlaceQuery ? 3 : 2;
   const shortQuery = cleanQuery.split(/\s+/).slice(0, sliceCount).join(' ');
   if (shortQuery && shortQuery !== cleanQuery) {
-    const commonsHit = await searchWikimediaCommonsImage(shortQuery, usedUrls);
+    const commonsHit = await searchWikimediaCommonsImage(shortQuery, fallbackKeywords, usedUrls);
     if (commonsHit) {
       usedUrls.add(commonsHit.rawUrl);
       return commonsHit;
