@@ -30,7 +30,6 @@ import { StudioInspector } from '../components/StudioInspector';
 import { useStudio } from '../context/StudioContext';
 import { generateStoryboardApi } from '../lib/api';
 import { usePreloadedAudioUrl } from '../lib/audio-preload';
-import { enhanceStoryboardWithClientGenAi } from '../lib/client-genai';
 import { usePageMeta } from '../lib/seo';
 import { KineComposition } from '../remotion/KineComposition';
 
@@ -38,12 +37,13 @@ export const StudioPage: React.FC = () => {
   const {
     storyboard,
     setStoryboard,
+    loadGeneratedStoryboard,
+    genAiRenderProgress,
     voiceoverUrl,
     setVoiceoverUrl,
     voiceoverLabel,
     setVoiceoverLabel,
     lastGenMeta,
-    setLastGenMeta,
     passTier,
     openPricingModal,
   } = useStudio();
@@ -59,63 +59,11 @@ export const StudioPage: React.FC = () => {
   const [currentFrame, setCurrentFrame] = useState(0);
   const [exportOpen, setExportOpen] = useState(false);
   const [copiedJson, setCopiedJson] = useState(false);
-  const [genAiRenderProgress, setGenAiRenderProgress] = useState<string | null>(null);
 
   const playerRef = useRef<PlayerRef | null>(null);
-  const genAiAbortRef = useRef<AbortController | null>(null);
-  const enhancedIdsRef = useRef<Set<string>>(new Set());
   const { blobUrl: preloadedMasterAudio, loading: loadingAudio } = usePreloadedAudioUrl(
     storyboard.masterAudioUrl
   );
-
-  // Automatically upgrade newly AI-directed cinematic storyboards with bespoke browser-edge FLUX.1-schnell 3D Pixar/Octane renders!
-  useEffect(() => {
-    if (!lastGenMeta || storyboard.templateId !== 'cinematic-explainer') return;
-    if (enhancedIdsRef.current.has(storyboard.id)) return;
-    enhancedIdsRef.current.add(storyboard.id);
-
-    genAiAbortRef.current?.abort();
-    const controller = new AbortController();
-    genAiAbortRef.current = controller;
-
-    setGenAiRenderProgress('Rendering 3D AI Scenes…');
-    void enhanceStoryboardWithClientGenAi(storyboard, {
-      signal: controller.signal,
-      onSceneEnhanced: (sceneId, blobUrl, done, total) => {
-        setGenAiRenderProgress(
-          done >= total ? `✓ ${done} FLUX 3D Renders` : `Rendering 3D AI (${done}/${total})…`
-        );
-        setStoryboard((prev) => ({
-          ...prev,
-          scenes: prev.scenes.map((sc) => {
-            if (sc.id !== sceneId) return sc;
-            const existingShots = (sc.bRollShots || []).filter((s) => Boolean(s.imageUrl || s.videoUrl));
-            return {
-              ...sc,
-              imageUrl: blobUrl,
-              imageFit: 'cover',
-              imageAttribution: 'FLUX.1 3D Cinema',
-              bRollShots: [
-                { imageUrl: blobUrl, imageFit: 'cover', attribution: 'FLUX.1 3D Cinema' },
-                ...existingShots.slice(0, 1),
-              ],
-            };
-          }),
-        }));
-      },
-    }).finally(() => {
-      if (!controller.signal.aborted) {
-        setGenAiRenderProgress((cur) =>
-          cur && cur.startsWith('Rendering') ? null : cur
-        );
-      }
-    });
-
-    return () => {
-      controller.abort();
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [storyboard.id, storyboard.templateId]);
 
   // Start cleanly at frame 0 the instant the stitched master WAV finishes preloading into local RAM
   useEffect(() => {
@@ -235,8 +183,7 @@ export const StudioPage: React.FC = () => {
         pacing: storyboard.pacing,
         voiceName: storyboard.voiceName,
       });
-      setStoryboard(res.storyboard);
-      setLastGenMeta(res.meta);
+      loadGeneratedStoryboard(res.storyboard, res.meta);
       setActiveSceneIndex(0);
       seekToFrame(0);
     } catch (err) {

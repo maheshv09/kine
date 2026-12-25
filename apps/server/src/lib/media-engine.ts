@@ -56,6 +56,15 @@ function isGoodImageUrl(url: string, title = ''): boolean {
     lower.includes('stamp') ||
     lower.includes('signature') ||
     lower.includes('collage') ||
+    lower.includes('manga') ||
+    lower.includes('anime') ||
+    lower.includes('jojo') ||
+    lower.includes('comic') ||
+    lower.includes('book_cover') ||
+    lower.includes('album_cover') ||
+    titleLower.includes('manga') ||
+    titleLower.includes('anime') ||
+    titleLower.includes('stone ocean') ||
     titleLower.includes('collage') ||
     titleLower.includes('map of') ||
     titleLower.includes('grid') ||
@@ -330,20 +339,17 @@ export async function resolveVisualForScene(
   const isPlaceQuery =
     PLACE_OR_LANDMARK_QUERY_RE.test(cleanQuery) || PLACE_OR_LANDMARK_QUERY_RE.test(fallbackKeywords);
 
-  // Run exact Wikipedia subject lookup + Wikimedia Commons full query + Openverse in parallel!
-  const [exactWiki, commonsExact, wikiHit, openverseHit] = await Promise.all([
+  // STRICT VERIFIED SOURCES ONLY (Wikipedia + Wikimedia Commons — Openverse removed to prevent anime/poster mismatches!)
+  const [exactWiki, commonsExact, wikiHit] = await Promise.all([
     searchExactWikipediaSubject(cleanQuery, fallbackKeywords, usedUrls),
     searchWikimediaCommonsImage(cleanQuery, usedUrls),
     searchWikipediaImage(cleanQuery, usedUrls),
-    searchOpenverseImage(cleanQuery, usedUrls),
   ]);
 
-  // 1. Exact disambiguated Wikipedia article match wins first (guarantees real landmarks & real portraits!)
   if (exactWiki && (!isPlaceQuery || exactWiki.imageFit === 'cover')) {
     usedUrls.add(exactWiki.rawUrl);
     return exactWiki;
   }
-  // 2. High-res Wikimedia Commons photo matching the exact full query (great for multiple angles of Shaniwar Wada / Sinhagad / Aga Khan Palace!)
   if (commonsExact && commonsExact.imageFit === 'cover' && commonsExact.width >= 800) {
     usedUrls.add(commonsExact.rawUrl);
     return commonsExact;
@@ -352,7 +358,6 @@ export async function resolveVisualForScene(
     usedUrls.add(exactWiki.rawUrl);
     return exactWiki;
   }
-  // 3. Landscape title-matched Wikipedia photo or wide Openverse scenic photo
   if (wikiHit && wikiHit.imageFit === 'cover' && wikiHit.width >= 800) {
     usedUrls.add(wikiHit.rawUrl);
     return wikiHit;
@@ -361,27 +366,18 @@ export async function resolveVisualForScene(
     usedUrls.add(commonsExact.rawUrl);
     return commonsExact;
   }
-  if (openverseHit && openverseHit.imageFit === 'cover') {
-    usedUrls.add(openverseHit.rawUrl);
-    return openverseHit;
-  }
   if (wikiHit) {
     usedUrls.add(wikiHit.rawUrl);
     return wikiHit;
   }
 
-  // Fallback: keep at least 3 words on place queries so "Aga Khan Palace" is never truncated to "Aga Khan"
   const sliceCount = isPlaceQuery ? 3 : 2;
   const shortQuery = cleanQuery.split(/\s+/).slice(0, sliceCount).join(' ');
   if (shortQuery && shortQuery !== cleanQuery) {
-    const [commonsHit, openverseShort] = await Promise.all([
-      searchWikimediaCommonsImage(shortQuery, usedUrls),
-      searchOpenverseImage(shortQuery, usedUrls),
-    ]);
-    const pick = commonsHit || openverseShort;
-    if (pick) {
-      usedUrls.add(pick.rawUrl);
-      return pick;
+    const commonsHit = await searchWikimediaCommonsImage(shortQuery, usedUrls);
+    if (commonsHit) {
+      usedUrls.add(commonsHit.rawUrl);
+      return commonsHit;
     }
   }
 

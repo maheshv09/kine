@@ -17,6 +17,7 @@ import type {
   WordTiming,
 } from '@kine/shared';
 import { getSpringConfig } from '@kine/shared';
+import { WebGL25DParallaxCanvas } from '../components/WebGL25DParallaxCanvas';
 import { WebGLShaderBackdrop } from '../components/WebGLShaderBackdrop';
 
 interface Props {
@@ -414,14 +415,47 @@ const FullBleed3DParallaxShot: React.FC<{
   moodColor: string;
   audioLevel: number;
   isVertical: boolean;
-}> = ({ shot, transform, sheenOffset, moodColor, audioLevel, isVertical }) => {
-  const isPortraitPhotoOnWide = !isVertical && shot.imageFit === 'portrait-card';
+  cameraMotion?: CameraMotion;
+  atmosphere?: AtmosphereVfx;
+  shotProgress: number;
+  cutPunch: number;
+  shotIndex: number;
+}> = ({
+  shot,
+  transform,
+  sheenOffset,
+  moodColor,
+  audioLevel,
+  isVertical,
+  cameraMotion,
+  atmosphere,
+  shotProgress,
+  cutPunch,
+  shotIndex,
+}) => {
+  // Use REAL GPU WebGL 2.5D Depth-Parallax & Living Motion Shader for all image shots (both Pixar-3D CGI & Real Landmarks!)
+  if (shot.imageUrl && !shot.videoUrl) {
+    return (
+      <AbsoluteFill style={{ overflow: 'hidden', backgroundColor: '#070910' }}>
+        <WebGL25DParallaxCanvas
+          imageUrl={shot.imageUrl}
+          cameraMotion={cameraMotion}
+          atmosphere={atmosphere}
+          moodColor={moodColor}
+          audioLevel={audioLevel}
+          shotProgress={shotProgress}
+          cutPunch={cutPunch}
+          shotIndex={shotIndex}
+        />
+      </AbsoluteFill>
+    );
+  }
 
   const mediaStyle: React.CSSProperties = {
     width: '100%',
     height: '100%',
-    objectFit: isPortraitPhotoOnWide ? 'contain' : 'cover',
-    objectPosition: shot.imageFit === 'portrait-card' ? 'center 18%' : 'center 38%',
+    objectFit: 'cover',
+    objectPosition: 'center 38%',
     filter: `contrast(1.07) saturate(1.12) brightness(${(1 + audioLevel * 0.05).toFixed(3)})`,
     transform,
     transformOrigin: 'center center',
@@ -429,26 +463,12 @@ const FullBleed3DParallaxShot: React.FC<{
 
   return (
     <AbsoluteFill style={{ overflow: 'hidden', backgroundColor: '#070910' }}>
-      {isPortraitPhotoOnWide && shot.imageUrl && (
-        <Img
-          src={shot.imageUrl}
-          style={{
-            position: 'absolute',
-            inset: -40,
-            width: 'calc(100% + 80px)',
-            height: 'calc(100% + 80px)',
-            objectFit: 'cover',
-            filter: 'blur(36px) brightness(0.46) saturate(1.25)',
-          }}
-        />
-      )}
       {shot.videoUrl ? (
         <Video src={shot.videoUrl} muted loop style={mediaStyle} />
       ) : shot.imageUrl ? (
         <Img src={shot.imageUrl} style={mediaStyle} />
       ) : null}
 
-      {/* Moving Specular Light Sweep + Audio-Reactive Rim Bloom (makes 3D renders look alive!) */}
       <AbsoluteFill
         style={{
           background: `linear-gradient(112deg, transparent ${sheenOffset - 26}%, rgba(255,255,255,0.11) ${sheenOffset}%, ${moodColor}18 ${sheenOffset + 10}%, transparent ${sheenOffset + 28}%)`,
@@ -537,7 +557,7 @@ export const CinematicExplainerScene: React.FC<Props> = ({
         opacity: sceneEnter * sceneExit,
       }}
     >
-      {/* LAYER 1: FULL-BLEED BESPOKE FLUX 3D RENDER / VERIFIED HD CINEMA WITH 3D PARALLAX */}
+      {/* LAYER 1: FULL-BLEED BESPOKE PIXAR-3D CGI OR VERIFIED REAL-PLACE WITH WEBGL 2.5D DEPTH PARALLAX */}
       {activeShot ? (
         <FullBleed3DParallaxShot
           shot={activeShot}
@@ -552,6 +572,11 @@ export const CinematicExplainerScene: React.FC<Props> = ({
           moodColor={moodColor}
           audioLevel={audioLevel}
           isVertical={isVertical}
+          cameraMotion={scene.cameraMotion}
+          atmosphere={scene.atmosphere}
+          shotProgress={shotProg}
+          cutPunch={cutPunch}
+          shotIndex={sceneIndex * 2 + activeShotIndex}
         />
       ) : (
         <WebGLShaderBackdrop

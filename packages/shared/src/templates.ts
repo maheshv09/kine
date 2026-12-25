@@ -10,23 +10,23 @@ export interface TemplateDefinition {
 }
 
 export const TEMPLATE_DEFINITIONS: Record<TemplateId, TemplateDefinition> = {
-  'three-3d-animation': {
-    id: 'three-3d-animation',
-    name: '3D VFX & PBR Simulation Engine',
-    styleReference: 'UnrealBloom + HDRI Three.js 3D Graphics (Zero Stock Photos)',
-    description:
-      '100% pure real-time 60fps 3D WebGL/Three.js PBR graphics, HDRI reflections, UnrealBloom glow, 3D ocean/fluid/vapor/cell/organ/molecule/landmark actors, volumetric particle physics, and 3D projected HUD callouts.',
-    bestFor: 'Science, evaporation, biology, human body, physics, stories, landmarks & Reels',
-    defaultAspectRatio: '9:16',
-  },
   'cinematic-explainer': {
     id: 'cinematic-explainer',
-    name: 'Documentary Photo Cinema (Optional)',
-    styleReference: 'Real Landmark & Archival Photography',
+    name: 'Hybrid Pixar-3D & Real-Place Cinema',
+    styleReference: 'Pixar-3D CGI + Verified Real Places + WebGL 2.5D Depth Parallax',
     description:
-      'Optional archival photography mode for real-world travel guides and historical portraits (never used unless explicitly selected).',
-    bestFor: 'Optional real-photo travel slideshows',
-    defaultAspectRatio: '16:9',
+      'Combines authentic verified real-world photography for famous landmarks with bespoke Pixar/Blender-Cycles 3D CGI renders—animated at 60fps via a real WebGL 2.5D depth-parallax shader, volumetric VFX, and neural voiceover.',
+    bestFor: 'Stories, Pixar-3D characters, travel landmarks (Pune, India), science & explainers',
+    defaultAspectRatio: '9:16',
+  },
+  'three-3d-animation': {
+    id: 'three-3d-animation',
+    name: 'Live 3D Simulation Stage (Three.js)',
+    styleReference: 'Real-Time WebGL 3D Physics & Character Skits',
+    description:
+      'Real-time procedural Three.js 3D simulations and character skits with HDRI lighting and particle emitters.',
+    bestFor: 'Interactive 3D diagrams & procedural skits',
+    defaultAspectRatio: '9:16',
   },
   'animated-scene': {
     id: 'animated-scene',

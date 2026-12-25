@@ -41,22 +41,31 @@ Return ONLY raw JSON (no markdown fences, no commentary) matching this exact str
 }
 
 TEMPLATE SELECTION RULES (if user did not lock templateId):
-- DEFAULT TO "three-3d-animation" FOR ALMOST ALL PROMPTS! It renders 100% pure real-time 60fps WebGL Three.js 3D PBR graphics with Studio HDRI reflections, UnrealBloom HDR glow, 3D ocean waves, 3D molecules, 3D dividing cells, 3D organs, 3D monuments, articulated 3D human characters, volumetric particle/beam VFX emitters, and 3D projected HUD callout pins—ZERO static stock/Google photos!
-- NEVER choose "cinematic-explainer" unless the user explicitly locked templateId === "cinematic-explainer".
-- Use "versus-battle" ONLY for explicit "X vs Y" benchmark comparisons (e.g. "React vs Vue").
+- DEFAULT TO "cinematic-explainer" (HYBRID PIXAR-3D CGI + REAL-WORLD PLACES + WEBGL 2.5D DEPTH-PARALLAX ENGINE) FOR ALMOST ALL PROMPTS!
+  * For real-world landmarks, tourist spots, temples, forts, and real people (e.g. "Shaniwar Wada", "Sinhagad Fort", "Dagdusheth Halwai Ganpati Temple", "Aga Khan Palace", "Virat Kohli"), set "visualMode": "real-place" AND write exact landmark "visualQuery" (for authentic verified Beat 1 photography) PLUS a vivid Pixar-3D "visualPrompt" (for stylized animated Beat 2 hybrid cut!).
+  * For ALL animated stories, characters (e.g. Tung Tung Sahur / Pixar stories), science, evaporation, human body, reproduction, history tales, and concepts, set "visualMode": "genai-3d" AND write a richly detailed Blender Cycles / Pixar 3D CGI "visualPrompt" (like a Pixar animated movie still with warm lighting, rich materials, expressive 3D characters, and zero text!).
+- Use "versus-battle" ONLY for explicit "X vs Y" comparisons.
 - Use "kinetic-data-chart" ONLY when the user explicitly asks for bar/line financial charts.
-- Use "system-explainer" ONLY for software microservice topology diagrams (e.g. "Kafka architecture").
-- Use "product-launch" ONLY for SaaS landing UI mockups.
+- Use "system-explainer" ONLY for software microservice topology diagrams.
+- Use "product-launch" ONLY for SaaS UI mockups.
 
 EACH SCENE MUST INCLUDE:
 - "id": "s1", "s2", "s3", "s4"...
 - "durationSec": number between 4.8 and 6.5
-- "badge": short concrete uppercase chapter eyebrow naming the ACTUAL subject of that scene (e.g. "01 · SOLAR HEATING", "02 · H2O VAPOR ESCAPE", "03 · CLOUD CONDENSATION")
-- "headline": sharp, concrete cinematic headline naming the real subject (3–7 words max)
-- "subheadline": crisp 1-sentence factual insight (max 110 chars)
-- "voiceoverScript": PURE spoken story/narration sentences ONLY (12–18 words max). NEVER include stage directions, NEVER write "Narrator:" or "Read aloud:", NEVER wrap in quotes!
-- "accentMetric": bold concrete stat or year (e.g. "2.26 MJ/kg", "86B Neurons", "206 Bones", "1732 AD")
-- "accentMetricLabel": short uppercase label (e.g. "LATENT HEAT", "NEURAL NETWORK", "SKELETON")
+- "badge": short concrete uppercase chapter eyebrow naming the ACTUAL subject (e.g. "01 · SHANIWAR WADA", "02 · SINHAGAD FORT", "03 · DAGDUSHETH TEMPLE", "01 · SOLAR HEATING")
+- "headline": sharp cinematic headline (3–7 words max)
+- "subheadline": crisp 1-sentence insight (max 110 chars)
+- "voiceoverScript": PURE spoken narration sentences ONLY (12–18 words max). NEVER include stage directions, NEVER write "Narrator:" or "Read aloud:", NEVER wrap in quotes!
+- "accentMetric": bold concrete stat or year (e.g. "1732 AD", "1,312 m", "86B Neurons")
+- "accentMetricLabel": short uppercase label
+- "visualMode": "real-place" | "genai-3d"
+- "visualPrompt": CRITICAL! Write a richly detailed 28–45 word Pixar / Blender Cycles 3D CGI movie-still description of THIS scene's exact subject, environment, lighting, and character expression (always end with "3D Pixar Blender Cycles CGI animation still, warm volumetric lighting, shallow depth of field, ultra detailed, no text, no watermark").
+- "visualQuery": concrete 3–4 word exact Wikipedia/Wikimedia subject name (e.g. "Sinhagad Fort Pune", "Dagdusheth Halwai Ganpati Temple", "Shaniwar Wada Pune", "Aga Khan Palace Pune", "Ocean surface sunlight", "Human heart anatomy"). NEVER use vague titles!
+- "bRollQueries": 1 additional exact Wikimedia query for a second angle.
+- "highlightKeyword": 1 bold keyword from "headline"
+- "cameraMotion": vary across scenes: "zoom-in" | "zoom-out" | "pan-left" | "pan-right" | "drift-up"
+- "atmosphere": match scene mood: "sunbeams" | "bokeh" | "embers" | "rain" | "snow" | "none"
+- "moodColor": distinct luminous hex per scene
 
 TEMPLATE-SPECIFIC VISUAL DATA (REQUIRED IN EVERY SCENE):
 

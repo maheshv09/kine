@@ -477,7 +477,8 @@ export const KineSceneSchema = z.object({
   callout: z.string().optional(),
   sourceLabel: z.string().optional(),
 
-  // cinematic-explainer (Multi-Beat Vox Cinema + Moving B-Roll + Procedural Modules + Neural Voiceover)
+  // cinematic-explainer (Hybrid Real-Place + Pixar-3D GenAI Cinema + 2.5D WebGL Depth Parallax + Neural Voiceover)
+  visualMode: z.enum(['real-place', 'genai-3d']).optional(),
   visualQuery: z.string().optional(),
   bRollQueries: z.array(z.string()).optional(),
   bRollShots: z.array(BRollShotSchema).optional(),
@@ -1031,7 +1032,7 @@ export function normalizeStoryboard(
       fallbackOverrides?.templateId ??
       (TemplateIdSchema.safeParse(input.templateId).success
         ? (input.templateId as TemplateId)
-        : 'three-3d-animation'),
+        : 'cinematic-explainer'),
     videoFormat:
       fallbackOverrides?.videoFormat ??
       (VideoFormatSchema.safeParse(input.videoFormat).success

@@ -3,8 +3,10 @@ import type { AspectRatio, KineScene, KineStoryboard } from '@kine/shared';
 const REAL_WORLD_NAMED_SUBJECT_RE =
   /\b(shaniwar wada|sinhagad|aga khan palace|dagdusheth|taj mahal|red fort|qutub minar|india gate|gateway of india|hawa mahal|mysore palace|golden temple|charminar|konark|ajanta|ellora|eiffel tower|colosseum|statue of liberty|machu picchu|virat kohli|sachin tendulkar|ms dhoni|rohit sharma|narendra modi|shah rukh khan|elon musk|albert einstein)\b/i;
 
-/** Returns true when a scene specifically depicts a real famous monument or real celebrity where authentic photography beats AI art */
+/** Returns true when a scene depicts a real famous landmark/tourist place or real celebrity where authentic photography should lead Beat 1 */
 export function prefersAuthenticPhoto(scene: KineScene, storyboardTitle: string): boolean {
+  if (scene.visualMode === 'real-place') return true;
+  if (scene.visualMode === 'genai-3d') return false;
   const combined = `${storyboardTitle} ${scene.headline} ${scene.visualQuery || ''}`;
   if (REAL_WORLD_NAMED_SUBJECT_RE.test(combined)) return true;
   if (
@@ -34,10 +36,10 @@ export function buildPixar3DPrompt(scene: KineScene, storyboardTitle: string): s
     `${scene.headline}. ${scene.subheadline || ''}`.trim() ||
     storyboardTitle;
 
-  const hasStyle = /\b(3d|pixar|octane|render|unreal|cinematic)\b/i.test(base);
+  const hasStyle = /\b(pixar|blender|cycles|octane|unreal|cgi)\b/i.test(base);
   const styleSuffix = hasStyle
-    ? 'dramatic volumetric rim lighting, soft global illumination, ultra detailed 8k 3D cinema render, clean composition, no text, no letters, no watermark'
-    : 'stylized 3D Pixar and Kurzgesagt cinema animation render, smooth tactile 3D forms, dramatic volumetric studio lighting, rich depth of field, octane 3D render, no text, no letters, no watermark';
+    ? 'warm cinematic global illumination, soft rim lighting, shallow depth of field, rich PBR textures, ultra detailed 3D animated movie still, no text, no watermark'
+    : '3D Pixar and Blender Cycles CGI animated movie still, expressive stylized 3D world with rich tactile textures, warm volumetric studio lighting, shallow depth of field, ultra sharp, no text, no letters, no watermark';
 
   return `${base}, ${styleSuffix}`;
 }
@@ -188,44 +190,48 @@ export async function generateClient3DSceneImage(
 }
 
 /**
- * Enhances every conceptual/educational/story scene in a storyboard with bespoke FLUX.1-schnell 3D renders
- * in load-balanced pairs of 2, updating the live Studio player progressively as each 3D render arrives.
+ * Hybrid Pixar-3D + Real-Place Browser-Edge Enhancer:
+ * - For 'genai-3d' scenes (stories, characters, science, evaporation, anatomy, Tung Tung Sahur style):
+ *   generates bespoke Pixar/Blender-Cycles 3D CGI as Shot 1!
+ * - For 'real-place' scenes (Sinhagad Fort, Shaniwar Wada, Dagdusheth Temple, Aga Khan Palace):
+ *   keeps the authentic verified Wikimedia landmark photo as Shot 1 AND appends a stylized Pixar-3D render as Shot 2 (true Hybrid)!
  */
 export async function enhanceStoryboardWithClientGenAi(
   storyboard: KineStoryboard,
   options: {
     forceAllScenes?: boolean;
     signal?: AbortSignal;
-    onSceneEnhanced: (sceneId: string, blobUrl: string, completedCount: number, totalTarget: number) => void;
+    onSceneEnhanced: (
+      sceneId: string,
+      blobUrl: string,
+      asSecondaryHybridShot: boolean,
+      completedCount: number,
+      totalTarget: number
+    ) => void;
   }
 ): Promise<void> {
   if (storyboard.templateId !== 'cinematic-explainer') return;
 
-  const targets = storyboard.scenes.filter((sc) =>
-    options.forceAllScenes ? true : !prefersAuthenticPhoto(sc, storyboard.title)
-  );
+  const targets = storyboard.scenes;
   if (targets.length === 0) return;
 
   let completed = 0;
-  const batchSize = 2;
 
-  for (let i = 0; i < targets.length; i += batchSize) {
+  // Run cleanly staggered (1 scene at a time or fast pair on Flux clusters) so free endpoints never trip burst 402!
+  for (let i = 0; i < targets.length; i++) {
     if (options.signal?.aborted) return;
-    const batch = targets.slice(i, i + batchSize);
-    await Promise.all(
-      batch.map(async (scene, offset) => {
-        const prompt = buildPixar3DPrompt(scene, storyboard.title);
-        const blobUrl = await generateClient3DSceneImage(
-          prompt,
-          storyboard.aspectRatio,
-          i + offset,
-          options.signal
-        );
-        if (blobUrl && !options.signal?.aborted) {
-          completed++;
-          options.onSceneEnhanced(scene.id, blobUrl, completed, targets.length);
-        }
-      })
+    const scene = targets[i];
+    const isRealPlace = !options.forceAllScenes && prefersAuthenticPhoto(scene, storyboard.title);
+    const prompt = buildPixar3DPrompt(scene, storyboard.title);
+    const blobUrl = await generateClient3DSceneImage(
+      prompt,
+      storyboard.aspectRatio,
+      i,
+      options.signal
     );
+    if (blobUrl && !options.signal?.aborted) {
+      completed++;
+      options.onSceneEnhanced(scene.id, blobUrl, isRealPlace, completed, targets.length);
+    }
   }
 }
