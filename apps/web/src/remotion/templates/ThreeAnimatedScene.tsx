@@ -8,6 +8,7 @@ import {
 } from 'remotion';
 import type { KineScene, Pacing, WordTiming } from '@kine/shared';
 import { getSpringConfig } from '@kine/shared';
+import { ThreeVfxComposer } from '../three/ThreeVfxComposer';
 import { ThreeWorldCanvas } from '../three/ThreeWorldCanvas';
 
 interface Props {
@@ -144,6 +145,18 @@ export const ThreeAnimatedScene: React.FC<Props> = ({
   const padX = isVertical ? 48 : 72;
   const padY = isVertical ? 60 : 44;
 
+  // Use the HDRI PBR + UnrealBloom 3D VFX Scene Composer whenever vfxStage is defined
+  // OR whenever the scene is not explicitly locked to a character-skit world preset!
+  const explicitCharWorld =
+    !scene.vfxStage &&
+    Boolean(
+      scene.threeStage?.preset &&
+        (scene.threeStage.preset === 'city-sidewalk' ||
+          scene.threeStage.preset === 'cozy-desk-room' ||
+          scene.threeStage.preset === 'heritage-fort-palace' ||
+          scene.threeStage.preset === 'cricket-stadium')
+    );
+
   return (
     <AbsoluteFill
       style={{
@@ -152,12 +165,20 @@ export const ThreeAnimatedScene: React.FC<Props> = ({
         opacity: sceneEnter * sceneExit,
       }}
     >
-      {/* FULL-BLEED 60FPS THREE.JS 3D ANIMATED WORLD & ARTICULATED 3D CHARACTERS */}
-      <ThreeWorldCanvas
-        scene={scene}
-        audioLevel={audioLevel}
-        durationSec={durationSec}
-      />
+      {/* FULL-BLEED 60FPS THREE.JS 3D VFX & PBR SIMULATION OR 3D CHARACTER WORLD */}
+      {explicitCharWorld ? (
+        <ThreeWorldCanvas
+          scene={scene}
+          audioLevel={audioLevel}
+          durationSec={durationSec}
+        />
+      ) : (
+        <ThreeVfxComposer
+          scene={scene}
+          audioLevel={audioLevel}
+          durationSec={durationSec}
+        />
+      )}
 
       {/* Gentle bottom cinema vignette so crisp white outlined captions always pop cleanly */}
       <AbsoluteFill

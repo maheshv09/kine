@@ -368,6 +368,103 @@ export const ThreeStageSchema = z.object({
 });
 export type ThreeStage = z.infer<typeof ThreeStageSchema>;
 
+export const VfxEnvironmentSchema = z.enum([
+  'ocean-water',
+  'alpine-terrain',
+  'bio-microscopic',
+  'cosmos-nebula',
+  'dark-studio-grid',
+  'golden-courtyard',
+  'city-street',
+  'cozy-room',
+]);
+export type VfxEnvironment = z.infer<typeof VfxEnvironmentSchema>;
+
+export const VfxActorKindSchema = z.enum([
+  'sun-star',
+  'volumetric-cloud',
+  'earth-planet',
+  'volcano-cone',
+  'plant-leaf-cell',
+  'mountain-peak',
+  'h2o-molecule',
+  'molecule-cluster',
+  'atom-bohr',
+  'reactor-core',
+  'turbine-rotor',
+  'black-hole',
+  'crystal-lattice',
+  'energy-torus',
+  'organic-cell',
+  'cell-mitosis',
+  'micro-swimmers',
+  'dna-helix',
+  'brain-3d',
+  'heart-lungs-3d',
+  'skeleton-3d',
+  'stomach-digestive-3d',
+  'red-blood-cells',
+  'human-holo-body',
+  'fort-gateway',
+  'palace-domes',
+  'temple-tower',
+  'character-human',
+  'holo-data-pillars',
+]);
+export type VfxActorKind = z.infer<typeof VfxActorKindSchema>;
+
+export const VfxActorAnimSchema = z.enum([
+  'float',
+  'spin',
+  'pulse-beat',
+  'orbit',
+  'divide-mitosis',
+  'undulate',
+  'rise',
+  'slide-y',
+  'walk',
+  'wave',
+  'explain',
+]);
+export type VfxActorAnim = z.infer<typeof VfxActorAnimSchema>;
+
+export const VfxActorSchema = z.object({
+  id: z.string().min(1),
+  kind: VfxActorKindSchema,
+  label: z.string().optional(),
+  position: z.tuple([z.number(), z.number(), z.number()]).optional(),
+  scale: z.number().min(0.2).max(4).optional(),
+  color: z.string().optional(),
+  emissiveColor: z.string().optional(),
+  anim: VfxActorAnimSchema.optional(),
+  speed: z.number().min(0.1).max(5).optional(),
+});
+export type VfxActor = z.infer<typeof VfxActorSchema>;
+
+export const VfxEmitterKindSchema = z.enum([
+  'none',
+  'rising-vapor',
+  'solar-rays',
+  'rain-storm',
+  'snow-blizzard',
+  'flowing-stream',
+  'neural-sparks',
+  'shockwave-rings',
+]);
+export type VfxEmitterKind = z.infer<typeof VfxEmitterKindSchema>;
+
+export const VfxStageSchema = z.object({
+  environment: VfxEnvironmentSchema.optional(),
+  skyColor: z.string().optional(),
+  accentColor: z.string().optional(),
+  vfx: VfxEmitterKindSchema.optional(),
+  vfxSecondary: VfxEmitterKindSchema.optional(),
+  cameraMotion3D: z.enum(['orbit-smooth', 'dolly-macro', 'crane-epic', 'ots-cut']).optional(),
+  bloomStrength: z.number().min(0).max(1.5).optional(),
+  actors: z.array(VfxActorSchema).optional(),
+});
+export type VfxStage = z.infer<typeof VfxStageSchema>;
+
 export const KineSceneSchema = z.object({
   id: z.string().min(1),
   durationSec: z.number().min(1.5).max(30).default(4.5),
@@ -400,7 +497,8 @@ export const KineSceneSchema = z.object({
   wordTimings: z.array(WordTimingSchema).optional(),
   audioEnvelope: z.array(z.number().min(0).max(1)).optional(),
 
-  // three-3d-animation (Real WebGL Three.js 3D Animated World & Articulated 3D Characters)
+  // three-3d-animation (Real WebGL Three.js PBR + UnrealBloom 3D VFX Scene Composer & 3D Worlds)
+  vfxStage: VfxStageSchema.optional(),
   threeStage: ThreeStageSchema.optional(),
 
   // animated-scene (Generative Motion Canvas — bespoke animated illustrations)
@@ -672,6 +770,133 @@ const VALID_THREE_EXPRESSIONS = new Set([
   'focused',
 ]);
 const VALID_THREE_HAIRS = new Set(['short-crop', 'textured-side', 'bun', 'bald', 'cap']);
+const VALID_VFX_ENVS = new Set([
+  'ocean-water',
+  'alpine-terrain',
+  'bio-microscopic',
+  'cosmos-nebula',
+  'dark-studio-grid',
+  'golden-courtyard',
+  'city-street',
+  'cozy-room',
+]);
+const VALID_VFX_ACTORS = new Set([
+  'sun-star',
+  'volumetric-cloud',
+  'earth-planet',
+  'volcano-cone',
+  'plant-leaf-cell',
+  'mountain-peak',
+  'h2o-molecule',
+  'molecule-cluster',
+  'atom-bohr',
+  'reactor-core',
+  'turbine-rotor',
+  'black-hole',
+  'crystal-lattice',
+  'energy-torus',
+  'organic-cell',
+  'cell-mitosis',
+  'micro-swimmers',
+  'dna-helix',
+  'brain-3d',
+  'heart-lungs-3d',
+  'skeleton-3d',
+  'stomach-digestive-3d',
+  'red-blood-cells',
+  'human-holo-body',
+  'fort-gateway',
+  'palace-domes',
+  'temple-tower',
+  'character-human',
+  'holo-data-pillars',
+]);
+const VALID_VFX_ANIMS = new Set([
+  'float',
+  'spin',
+  'pulse-beat',
+  'orbit',
+  'divide-mitosis',
+  'undulate',
+  'rise',
+  'slide-y',
+  'walk',
+  'wave',
+  'explain',
+]);
+const VALID_VFX_EMITTERS = new Set([
+  'none',
+  'rising-vapor',
+  'solar-rays',
+  'rain-storm',
+  'snow-blizzard',
+  'flowing-stream',
+  'neural-sparks',
+  'shockwave-rings',
+]);
+
+function sanitizeVfxStage(rawStage: unknown): VfxStage | undefined {
+  if (!rawStage || typeof rawStage !== 'object') return undefined;
+  const st = rawStage as Record<string, unknown>;
+  const envRaw = typeof st.environment === 'string' ? st.environment.toLowerCase().trim() : '';
+  const vfxRaw = typeof st.vfx === 'string' ? st.vfx.toLowerCase().trim() : '';
+  const vfx2Raw = typeof st.vfxSecondary === 'string' ? st.vfxSecondary.toLowerCase().trim() : '';
+  const camRaw = typeof st.cameraMotion3D === 'string' ? st.cameraMotion3D.toLowerCase().trim() : '';
+
+  const rawActors = Array.isArray(st.actors) ? st.actors : [];
+  const actors: VfxActor[] = [];
+  for (let i = 0; i < Math.min(rawActors.length, 8); i++) {
+    const item = rawActors[i];
+    if (!item || typeof item !== 'object') continue;
+    const a = item as Record<string, unknown>;
+    const kindRaw = typeof a.kind === 'string' ? a.kind.toLowerCase().trim() : '';
+    if (!VALID_VFX_ACTORS.has(kindRaw)) continue;
+    const animRaw = typeof a.anim === 'string' ? a.anim.toLowerCase().trim() : '';
+    const pos =
+      Array.isArray(a.position) &&
+      a.position.length === 3 &&
+      a.position.every((n) => Number.isFinite(Number(n)))
+        ? ([
+            Math.max(-8, Math.min(8, Number(a.position[0]))),
+            Math.max(-2, Math.min(7, Number(a.position[1]))),
+            Math.max(-14, Math.min(4, Number(a.position[2]))),
+          ] as [number, number, number])
+        : undefined;
+    const scaleNum = toOptNum(a.scale);
+    const speedNum = toOptNum(a.speed);
+
+    actors.push({
+      id: typeof a.id === 'string' && a.id.trim() ? a.id : `actor-${i + 1}`,
+      kind: kindRaw as VfxActorKind,
+      label: typeof a.label === 'string' && a.label.trim() ? a.label.trim().slice(0, 26) : undefined,
+      position: pos,
+      scale: scaleNum !== undefined ? Math.min(3.5, Math.max(0.3, scaleNum)) : undefined,
+      color: typeof a.color === 'string' ? a.color : undefined,
+      emissiveColor: typeof a.emissiveColor === 'string' ? a.emissiveColor : undefined,
+      anim: VALID_VFX_ANIMS.has(animRaw) ? (animRaw as VfxActorAnim) : undefined,
+      speed: speedNum !== undefined ? Math.min(4, Math.max(0.2, speedNum)) : undefined,
+    });
+  }
+
+  const bloomNum = toOptNum(st.bloomStrength);
+
+  return {
+    environment: VALID_VFX_ENVS.has(envRaw) ? (envRaw as VfxEnvironment) : undefined,
+    skyColor: typeof st.skyColor === 'string' ? st.skyColor : undefined,
+    accentColor: typeof st.accentColor === 'string' ? st.accentColor : undefined,
+    vfx: VALID_VFX_EMITTERS.has(vfxRaw) ? (vfxRaw as VfxEmitterKind) : undefined,
+    vfxSecondary: VALID_VFX_EMITTERS.has(vfx2Raw) ? (vfx2Raw as VfxEmitterKind) : undefined,
+    cameraMotion3D:
+      camRaw === 'orbit-smooth' ||
+      camRaw === 'dolly-macro' ||
+      camRaw === 'crane-epic' ||
+      camRaw === 'ots-cut'
+        ? camRaw
+        : undefined,
+    bloomStrength: bloomNum !== undefined ? Math.min(1.2, Math.max(0, bloomNum)) : undefined,
+    actors: actors.length > 0 ? actors : undefined,
+  };
+}
 
 function sanitizeThreeStage(rawStage: unknown): ThreeStage | undefined {
   if (!rawStage || typeof rawStage !== 'object') return undefined;
@@ -770,6 +995,7 @@ export function normalizeStoryboard(
       bRollQueries: Array.isArray(scene.bRollQueries)
         ? scene.bRollQueries.filter((q): q is string => typeof q === 'string' && q.trim().length > 0).slice(0, 3)
         : undefined,
+      vfxStage: sanitizeVfxStage(scene.vfxStage),
       threeStage: sanitizeThreeStage(scene.threeStage),
       motionStage: sanitizeMotionStage(scene.motionStage),
       id: typeof scene.id === 'string' && scene.id.trim() ? scene.id : `scene-${idx + 1}`,
@@ -805,7 +1031,7 @@ export function normalizeStoryboard(
       fallbackOverrides?.templateId ??
       (TemplateIdSchema.safeParse(input.templateId).success
         ? (input.templateId as TemplateId)
-        : 'cinematic-explainer'),
+        : 'three-3d-animation'),
     videoFormat:
       fallbackOverrides?.videoFormat ??
       (VideoFormatSchema.safeParse(input.videoFormat).success

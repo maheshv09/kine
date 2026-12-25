@@ -17,6 +17,9 @@ import {
   type ThreeLandmarkKind,
   type ThreePreset,
   type ThreeTimeOfDay,
+  type VfxActorKind,
+  type VfxEmitterKind,
+  type VfxEnvironment,
   type VisualModule,
 } from '@kine/shared';
 import { searchSceneImageApi } from '../lib/api';
@@ -256,8 +259,114 @@ export const StudioInspector: React.FC<StudioInspectorProps> = ({
             {storyboard.templateId === 'three-3d-animation' && (
               <div className="space-y-3.5 border-t border-[#E6E1D8] pt-4">
                 <span className="font-mono-code block text-[10px] font-semibold uppercase tracking-wider text-[#635F59]">
-                  3D World &amp; Character Stage (Three.js WebGL)
+                  3D PBR VFX &amp; Simulation Stage (UnrealBloom + HDRI)
                 </span>
+
+                {/* Composable 3D VFX Controls (when vfxStage or general 3D VFX mode is active) */}
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="font-mono-code block text-[10px] uppercase text-[#635F59]">
+                      3D VFX World
+                    </label>
+                    <select
+                      value={scene.vfxStage?.environment || 'dark-studio-grid'}
+                      onChange={(e) =>
+                        updateActiveScene({
+                          vfxStage: {
+                            ...(scene.vfxStage || {}),
+                            environment: e.target.value as VfxEnvironment,
+                          },
+                        })
+                      }
+                      className="mt-1 w-full rounded-xl border border-[#E6E1D8] bg-white px-2.5 py-1.5 text-xs outline-none"
+                    >
+                      <option value="ocean-water">3D Ocean Waves</option>
+                      <option value="bio-microscopic">3D Microscopic Bio</option>
+                      <option value="dark-studio-grid">Obsidian HDRI Studio</option>
+                      <option value="alpine-terrain">3D Alpine Terrain</option>
+                      <option value="cosmos-nebula">3D Deep Cosmos</option>
+                      <option value="golden-courtyard">Golden Courtyard</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="font-mono-code block text-[10px] uppercase text-[#635F59]">
+                      3D Particle VFX
+                    </label>
+                    <select
+                      value={scene.vfxStage?.vfx || 'neural-sparks'}
+                      onChange={(e) =>
+                        updateActiveScene({
+                          vfxStage: {
+                            ...(scene.vfxStage || {}),
+                            vfx: e.target.value as VfxEmitterKind,
+                          },
+                        })
+                      }
+                      className="mt-1 w-full rounded-xl border border-[#E6E1D8] bg-white px-2.5 py-1.5 text-xs outline-none"
+                    >
+                      <option value="rising-vapor">Rising Vapor &amp; Steam</option>
+                      <option value="solar-rays">Solar Photon Beams</option>
+                      <option value="neural-sparks">Bioluminescent Sparks</option>
+                      <option value="flowing-stream">Flowing Particle Stream</option>
+                      <option value="shockwave-rings">3D Shockwave Rings</option>
+                      <option value="rain-storm">3D Monsoon Rain</option>
+                      <option value="snow-blizzard">3D Snowfall</option>
+                      <option value="none">Clean Studio</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="font-mono-code block text-[10px] uppercase text-[#635F59]">
+                    Primary 3D PBR Model
+                  </label>
+                  <select
+                    value={scene.vfxStage?.actors?.[0]?.kind || 'atom-bohr'}
+                    onChange={(e) => {
+                      const nextKind = e.target.value as VfxActorKind;
+                      const prevActors = scene.vfxStage?.actors || [
+                        { id: 'a1', kind: nextKind, label: scene.headline.slice(0, 20).toUpperCase() },
+                      ];
+                      updateActiveScene({
+                        vfxStage: {
+                          ...(scene.vfxStage || {}),
+                          actors: prevActors.map((a, i) => (i === 0 ? { ...a, kind: nextKind } : a)),
+                        },
+                      });
+                    }}
+                    className="mt-1 w-full rounded-xl border border-[#E6E1D8] bg-white px-2.5 py-1.5 text-xs outline-none"
+                  >
+                    <option value="h2o-molecule">3D H2O Water Molecules</option>
+                    <option value="molecule-cluster">3D Escaping Vapor Cluster</option>
+                    <option value="sun-star">3D Blazing Sun &amp; Corona</option>
+                    <option value="volumetric-cloud">3D Volumetric Cloud</option>
+                    <option value="cell-mitosis">3D Dividing Mitosis Cells</option>
+                    <option value="organic-cell">3D Translucent Bio Cell</option>
+                    <option value="micro-swimmers">3D Microscopic Swimmers</option>
+                    <option value="dna-helix">3D Iridescent DNA Helix</option>
+                    <option value="brain-3d">3D Firing Human Brain</option>
+                    <option value="heart-lungs-3d">3D Beating Heart &amp; Lungs</option>
+                    <option value="skeleton-3d">3D Ivory Skeleton &amp; Ribcage</option>
+                    <option value="stomach-digestive-3d">3D Digestive Stomach</option>
+                    <option value="red-blood-cells">3D Red Blood Cell Stream</option>
+                    <option value="human-holo-body">3D Human Body Hologram</option>
+                    <option value="reactor-core">3D Cutaway Nuclear Core</option>
+                    <option value="turbine-rotor">3D Spinning Turbine</option>
+                    <option value="atom-bohr">3D Gyroscopic Atom</option>
+                    <option value="black-hole">3D Black Hole Accretion</option>
+                    <option value="earth-planet">3D Orbital Planet</option>
+                    <option value="plant-leaf-cell">3D Photosynthesis Leaf</option>
+                    <option value="fort-gateway">3D Fort Gateway</option>
+                    <option value="palace-domes">3D Palace Domes</option>
+                  </select>
+                </div>
+
+                <div className="pt-1">
+                  <span className="font-mono-code block text-[10px] uppercase text-[#635F59]">
+                    Or Switch to 3D Character World Preset
+                  </span>
+                </div>
 
                 <div className="grid grid-cols-2 gap-2">
                   <div>
@@ -268,6 +377,7 @@ export const StudioInspector: React.FC<StudioInspectorProps> = ({
                       value={scene.threeStage?.preset || 'city-sidewalk'}
                       onChange={(e) =>
                         updateActiveScene({
+                          vfxStage: undefined,
                           threeStage: {
                             ...(scene.threeStage || {}),
                             preset: e.target.value as ThreePreset,

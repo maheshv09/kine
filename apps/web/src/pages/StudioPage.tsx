@@ -114,7 +114,8 @@ export const StudioPage: React.FC = () => {
     return () => {
       controller.abort();
     };
-  }, [storyboard.id, storyboard.templateId, lastGenMeta, setStoryboard]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [storyboard.id, storyboard.templateId]);
 
   // Start cleanly at frame 0 the instant the stitched master WAV finishes preloading into local RAM
   useEffect(() => {

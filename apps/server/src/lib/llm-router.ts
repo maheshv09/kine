@@ -41,8 +41,8 @@ Return ONLY raw JSON (no markdown fences, no commentary) matching this exact str
 }
 
 TEMPLATE SELECTION RULES (if user did not lock templateId):
-- DEFAULT TO "cinematic-explainer" FOR ALMOST ALL EDUCATIONAL, SCIENCE, ANATOMY, BIOLOGY, NATURE, TRAVEL, HISTORY, SPORTS, CULTURE & EXPLAINER PROMPTS! Every scene in "cinematic-explainer" renders bespoke FLUX.1-schnell 3D Pixar/Octane cinema visuals + verified HD imagery with 60fps 3D spatial depth-parallax, sweeping volumetric light, dynamic multi-shot cuts, and synced neural voiceover!
-- Use "three-3d-animation" ONLY when the prompt is an everyday character skit / social street story / person coding at a desk (e.g. "If someone waves at you on the sidewalk...", "A developer coding at 2 AM").
+- DEFAULT TO "three-3d-animation" FOR ALMOST ALL PROMPTS! It renders 100% pure real-time 60fps WebGL Three.js 3D PBR graphics with Studio HDRI reflections, UnrealBloom HDR glow, 3D ocean waves, 3D molecules, 3D dividing cells, 3D organs, 3D monuments, articulated 3D human characters, volumetric particle/beam VFX emitters, and 3D projected HUD callout pins—ZERO static stock/Google photos!
+- NEVER choose "cinematic-explainer" unless the user explicitly locked templateId === "cinematic-explainer".
 - Use "versus-battle" ONLY for explicit "X vs Y" benchmark comparisons (e.g. "React vs Vue").
 - Use "kinetic-data-chart" ONLY when the user explicitly asks for bar/line financial charts.
 - Use "system-explainer" ONLY for software microservice topology diagrams (e.g. "Kafka architecture").
@@ -51,39 +51,61 @@ TEMPLATE SELECTION RULES (if user did not lock templateId):
 EACH SCENE MUST INCLUDE:
 - "id": "s1", "s2", "s3", "s4"...
 - "durationSec": number between 4.8 and 6.5
-- "badge": short concrete uppercase chapter eyebrow naming the ACTUAL subject of that scene (e.g. "01 · THE BRAIN", "02 · HEART & LUNGS", "03 · SKELETAL FRAME", "04 · DIGESTIVE SYSTEM" — NEVER vague poetic labels like "THE ALCHEMY"!)
+- "badge": short concrete uppercase chapter eyebrow naming the ACTUAL subject of that scene (e.g. "01 · SOLAR HEATING", "02 · H2O VAPOR ESCAPE", "03 · CLOUD CONDENSATION")
 - "headline": sharp, concrete cinematic headline naming the real subject (3–7 words max)
 - "subheadline": crisp 1-sentence factual insight (max 110 chars)
 - "voiceoverScript": PURE spoken story/narration sentences ONLY (12–18 words max). NEVER include stage directions, NEVER write "Narrator:" or "Read aloud:", NEVER wrap in quotes!
-- "accentMetric": bold concrete stat or year (e.g. "86B Neurons", "100,000 Beats/Day", "206 Bones", "1732 AD")
-- "accentMetricLabel": short uppercase label (e.g. "NEURAL NETWORK", "CARDIAC OUTPUT", "SKELETON")
-- "visualPrompt": CRITICAL! Write a richly detailed, concrete 1-sentence 3D Pixar / Unreal Engine 5 / Kurzgesagt cinema render prompt depicting the EXACT unique subject of THIS scene so every scene generates a distinct, jaw-dropping 3D visual (e.g. "Stylized 3D Pixar and Kurzgesagt anatomical cinema render of a glowing human heart and branching lungs inside a translucent glass torso, dramatic bioluminescent rim lighting, octane 3D render, ultra sharp, no text, no watermark"). NEVER repeat the same subject across scenes!
-- "visualQuery": concrete 3–4 word literal encyclopedic search query for the EXACT subject of THIS scene (e.g. "Human brain anatomy", "Human heart and lungs", "Human skeleton bones", "Human digestive system stomach", "Shaniwar Wada Fort Pune", "Aga Khan Palace Pune"). Every scene MUST have a DIFFERENT visualQuery!
-- "bRollQueries": 1–2 distinct secondary 3–4 word visual queries showing a second angle/detail of THIS scene's subject (e.g. ["Neuron synapse illustration"], ["Red blood cells artery"]).
+- "accentMetric": bold concrete stat or year (e.g. "2.26 MJ/kg", "86B Neurons", "206 Bones", "1732 AD")
+- "accentMetricLabel": short uppercase label (e.g. "LATENT HEAT", "NEURAL NETWORK", "SKELETON")
 
 TEMPLATE-SPECIFIC VISUAL DATA (REQUIRED IN EVERY SCENE):
 
-0A. If templateId === "cinematic-explainer" (DEFAULT FLAGSHIP GENAI 3D PIXAR/OCTANE RENDERS + 3D DEPTH PARALLAX + VERIFIED HD B-ROLL):
-   Include in EVERY scene:
-   - "visualPrompt": vivid 25–40 word 3D Pixar / Unreal Engine 5 / Kurzgesagt octane 3D render description of THIS scene's exact subject (always end with "dramatic volumetric studio lighting, octane 3D render, ultra detailed, no text, no letters")
-   - "visualQuery": concrete 3–4 word literal subject query (unique per scene!)
-   - "bRollQueries": 1–2 additional unique concrete queries for multi-shot B-roll cuts
-   - "highlightKeyword": 1 bold keyword from "headline"
-   - "cameraMotion": vary across scenes: "zoom-in" | "zoom-out" | "pan-left" | "pan-right" | "drift-up"
-   - "atmosphere": match the scene mood: "bokeh" | "sunbeams" | "embers" | "rain" | "snow" | "none"
-   - "moodColor": distinct luminous hex per scene matching the visual palette (e.g. "#F59E0B" amber neural, "#EF4444" arterial crimson, "#38BDF8" oxygen cyan, "#10B981" emerald, "#8B5CF6" violet)
+0A. If templateId === "three-3d-animation" (DEFAULT FLAGSHIP 3D PBR + UNREALBLOOM VFX COMPOSER):
+   Decide per scene between TWO sub-modes:
+   - MODE 1 (FOR ALL SCIENCE, PHYSICS, EVAPORATION, WEATHER, BIOLOGY, REPRODUCTION, HUMAN BODY, CHEMISTRY, SPACE, NATURE, ENERGY & CONCEPTUAL TOPICS):
+     Populate "vfxStage" in EVERY scene with a UNIQUE, NON-REPEATING 3D PBR scene composition:
+     "vfxStage": {
+       "environment": "ocean-water" | "alpine-terrain" | "bio-microscopic" | "cosmos-nebula" | "dark-studio-grid" | "golden-courtyard",
+       "vfx": "rising-vapor" | "solar-rays" | "rain-storm" | "snow-blizzard" | "flowing-stream" | "neural-sparks" | "shockwave-rings" | "none",
+       "vfxSecondary": optional second emitter (e.g. "solar-rays" + "rising-vapor" together for Evaporation!),
+       "cameraMotion3D": "orbit-smooth" | "dolly-macro" | "crane-epic",
+       "accentColor": "#38BDF8" (distinct luminous hex per scene),
+       "bloomStrength": 0.48,
+       "actors": [
+         // Place 1 to 3 distinct 3D PBR actors in 3D space (x: -2.2..2.2, y: 0.8..2.8, z: -1.4..-3.4) with short uppercase 3D HUD "label":
+         {
+           "id": "a1",
+           "kind": CHOOSE STRICTLY FROM:
+             * Weather/Earth/Nature: "sun-star" | "volumetric-cloud" | "earth-planet" | "volcano-cone" | "plant-leaf-cell" | "mountain-peak"
+             * Chemistry/Physics/Machines: "h2o-molecule" | "molecule-cluster" | "atom-bohr" | "reactor-core" | "turbine-rotor" | "black-hole" | "crystal-lattice" | "energy-torus"
+             * Biology/Reproduction/Anatomy: "organic-cell" | "cell-mitosis" | "micro-swimmers" | "dna-helix" | "brain-3d" | "heart-lungs-3d" | "skeleton-3d" | "stomach-digestive-3d" | "red-blood-cells" | "human-holo-body"
+             * Architecture/Data: "fort-gateway" | "palace-domes" | "temple-tower" | "holo-data-pillars",
+           "label": "2-3 WORD UPPERCASE 3D PIN LABEL",
+           "position": [0, 1.4, -1.85],
+           "scale": 1.15,
+           "color": optional hex,
+           "anim": "float" | "spin" | "pulse-beat" | "orbit" | "rise" | "slide-y"
+         }
+       ]
+     }
+     CRITICAL TOPIC MAPPING EXAMPLES FOR "vfxStage":
+     - Evaporation: Scene 1 -> environment "ocean-water", actors ["sun-star" at [1.7, 2.7, -3.2], "h2o-molecule" at [-0.6, 1.0, -1.7]], vfx "rising-vapor", vfxSecondary "solar-rays". Scene 2 -> environment "ocean-water", actors ["molecule-cluster" anim "rise"], vfx "rising-vapor". Scene 3 -> environment "alpine-terrain", actors ["volumetric-cloud", "volumetric-cloud"], vfx "rain-storm"!
+     - Human Reproduction: Scene 1 -> environment "bio-microscopic", actors ["organic-cell", "micro-swimmers"], vfx "neural-sparks". Scene 2 -> environment "bio-microscopic", actors ["cell-mitosis" (dividing 1->2->4->8 blastomeres!)], vfx "neural-sparks". Scene 3 -> environment "bio-microscopic", actors ["dna-helix", "heart-lungs-3d"], vfx "flowing-stream"!
+     - Human Body Parts: Use distinct organs per chapter ("human-holo-body", "brain-3d", "heart-lungs-3d", "skeleton-3d", "stomach-digestive-3d", "red-blood-cells", "dna-helix") — NEVER repeat an actor across chapters!
 
-0B. If templateId === "three-3d-animation" (LIVE THREE.JS 3D CHARACTER WORLD):
-   Include "threeStage" in EVERY scene:
-   - "preset": "city-sidewalk" | "cozy-desk-room" | "heritage-fort-palace" | "nature-valley" | "anatomy-holo-stage" | "science-reactor-lab" | "cricket-stadium" | "space-cosmos" | "studio-stage"
-     (Use "anatomy-holo-stage" for human body, organs, brain, heart, skeleton, DNA, medicine, biology!)
-   - "landmarkKind": "fort-gate" | "mountain-fort" | "palace-arches" | "temple-gopuram" | "iron-tower" | "modern-skyline"
-   - "timeOfDay": "daylight" | "golden-hour" | "warm-indoor" | "monsoon-overcast" | "night-neon"
-   - "cameraShot": "over-shoulder" | "side-profile-close" | "wide-establishing" | "hero-orbit" | "dolly-in" | "low-angle-epic"
-   - "weather": "clear" | "sunbeams" | "rain" | "snow" | "embers"
-   - "accentColor": hex color
-   - "propLabel": short 1–3 word screen/hologram label
-   - "characters": 1 to 3 objects with "id", "action" ("walk"|"wave"|"type-at-desk"|"explain-gesture"|"point-at-landmark"|"look-around"|"celebrate"|"bat-swing"), "expression", "shirtColor", "pantsColor", "skinTone", "hairStyle", "hairColor"
+   - MODE 2 (ONLY FOR EVERYDAY HUMAN STREET SKITS, CODING AT A DESK, TOURIST MONUMENT TOURS & CRICKET):
+     Omit "vfxStage" and populate "threeStage":
+     {
+       "preset": "city-sidewalk" | "cozy-desk-room" | "heritage-fort-palace" | "cricket-stadium",
+       "landmarkKind": "fort-gate" | "mountain-fort" | "palace-arches" | "temple-gopuram" | "iron-tower",
+       "timeOfDay": "daylight" | "golden-hour" | "warm-indoor",
+       "cameraShot": "over-shoulder" | "side-profile-close" | "wide-establishing" | "hero-orbit",
+       "weather": "clear" | "sunbeams" | "rain" | "snow",
+       "characters": [ { "id": "c1", "action": "walk"|"wave"|"type-at-desk"|"point-at-landmark"|"explain-gesture"|"bat-swing", "expression": "happy"|"awkward"|"focused"|"curious", "shirtColor": "#F8FAFC", "pantsColor": "#3B5998" } ]
+     }
+
+0B. If templateId === "cinematic-explainer" (OPTIONAL ARCHIVAL PHOTO MODE):
+   - "visualQuery", "bRollQueries", "highlightKeyword", "cameraMotion", "atmosphere", "moodColor"
 
 1. If templateId === "system-explainer":
    - "nodes": 3 to 4 objects: { "id": "n1", "label": "Short Name", "sublabel": "Tech Detail", "kind": "client"|"gateway"|"service"|"db"|"queue"|"cache", "metric": "optional", "highlight": boolean }

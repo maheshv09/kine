@@ -10,23 +10,23 @@ export interface TemplateDefinition {
 }
 
 export const TEMPLATE_DEFINITIONS: Record<TemplateId, TemplateDefinition> = {
-  'cinematic-explainer': {
-    id: 'cinematic-explainer',
-    name: 'GenAI 3D Cinema & Documentary',
-    styleReference: 'FLUX Pixar-3D Renders + 3D Depth Parallax + AI Voice',
-    description:
-      'Bespoke AI-generated 3D Pixar/Octane renders & verified HD visuals animated at 60fps with 3D spatial depth parallax, sweeping volumetric light, dynamic multi-shot cuts, and neural voiceover.',
-    bestFor: 'Any topic—human body, science, history, travel, nature, biographies & explainers',
-    defaultAspectRatio: '16:9',
-  },
   'three-3d-animation': {
     id: 'three-3d-animation',
-    name: '3D Character World (Three.js)',
-    styleReference: '@animate.cloud / Live WebGL 3D Skit Stage',
+    name: '3D VFX & PBR Simulation Engine',
+    styleReference: 'UnrealBloom + HDRI Three.js 3D Graphics (Zero Stock Photos)',
     description:
-      'Real-time WebGL Three.js 3D worlds, landmarks & hologram stages with articulated 3D human characters, dynamic 3D camera cuts, and synced neural voiceover.',
-    bestFor: 'Relatable street skits, desk stories, 3D hologram presenters & Reels',
+      '100% pure real-time 60fps 3D WebGL/Three.js PBR graphics, HDRI reflections, UnrealBloom glow, 3D ocean/fluid/vapor/cell/organ/molecule/landmark actors, volumetric particle physics, and 3D projected HUD callouts.',
+    bestFor: 'Science, evaporation, biology, human body, physics, stories, landmarks & Reels',
     defaultAspectRatio: '9:16',
+  },
+  'cinematic-explainer': {
+    id: 'cinematic-explainer',
+    name: 'Documentary Photo Cinema (Optional)',
+    styleReference: 'Real Landmark & Archival Photography',
+    description:
+      'Optional archival photography mode for real-world travel guides and historical portraits (never used unless explicitly selected).',
+    bestFor: 'Optional real-photo travel slideshows',
+    defaultAspectRatio: '16:9',
   },
   'animated-scene': {
     id: 'animated-scene',

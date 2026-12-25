@@ -42,7 +42,7 @@ export const LandingPage: React.FC = () => {
 
   const [prompt, setPrompt] = useState('');
   const [videoFormat, setVideoFormat] = useState<VideoFormat>('reel');
-  const [visualStyle, setVisualStyle] = useState<'genai-3d' | 'char-3d' | 'auto'>('genai-3d');
+  const [visualStyle, setVisualStyle] = useState<'vfx-3d' | 'charts' | 'photo'>('vfx-3d');
   const [generating, setGenerating] = useState(false);
   const [genError, setGenError] = useState<string | null>(null);
   const [previewBoard, setPreviewBoard] = useState<KineStoryboard>(() =>
@@ -88,10 +88,10 @@ export const LandingPage: React.FC = () => {
     setGenError(null);
     try {
       const templateOverride: TemplateId | undefined =
-        visualStyle === 'genai-3d'
-          ? 'cinematic-explainer'
-          : visualStyle === 'char-3d'
-            ? 'three-3d-animation'
+        visualStyle === 'vfx-3d'
+          ? 'three-3d-animation'
+          : visualStyle === 'photo'
+            ? 'cinematic-explainer'
             : undefined;
       const res = await generateStoryboardApi({
         prompt: cleaned,
@@ -209,36 +209,36 @@ export const LandingPage: React.FC = () => {
               <div className="inline-flex rounded-full border border-[#E2DFF5] bg-white p-1 shadow-xs">
                 <button
                   type="button"
-                  onClick={() => setVisualStyle('genai-3d')}
+                  onClick={() => setVisualStyle('vfx-3d')}
                   className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition-all ${
-                    visualStyle === 'genai-3d'
+                    visualStyle === 'vfx-3d'
                       ? 'bg-[#6D5EF6] text-white'
                       : 'text-[#635F59] hover:text-[#111113]'
                   }`}
                 >
-                  GenAI 3D Cinema
+                  3D VFX &amp; Simulations
                 </button>
                 <button
                   type="button"
-                  onClick={() => setVisualStyle('char-3d')}
+                  onClick={() => setVisualStyle('charts')}
                   className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition-all ${
-                    visualStyle === 'char-3d'
-                      ? 'bg-[#111113] text-[#FAF8F4]'
-                      : 'text-[#635F59] hover:text-[#111113]'
-                  }`}
-                >
-                  3D Character Skit
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setVisualStyle('auto')}
-                  className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition-all ${
-                    visualStyle === 'auto'
+                    visualStyle === 'charts'
                       ? 'bg-[#111113] text-[#FAF8F4]'
                       : 'text-[#635F59] hover:text-[#111113]'
                   }`}
                 >
                   Charts &amp; Diagrams
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setVisualStyle('photo')}
+                  className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition-all ${
+                    visualStyle === 'photo'
+                      ? 'bg-[#111113] text-[#FAF8F4]'
+                      : 'text-[#635F59] hover:text-[#111113]'
+                  }`}
+                >
+                  Photo Mode
                 </button>
               </div>
             </div>

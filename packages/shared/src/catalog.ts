@@ -2,6 +2,99 @@ import type { TemplateCatalogItem } from './schema.js';
 
 export const TEMPLATE_CATALOG: TemplateCatalogItem[] = [
   {
+    slug: 'how-evaporation-powers-storms-3d',
+    category: 'Science & How-It-Works',
+    featuredChip: 'How evaporation works (3D VFX)',
+    seoTitle: 'How Evaporation Works — 60fps Three.js PBR & UnrealBloom 3D VFX Explainer',
+    seoDescription:
+      'Real-time 60fps 3D ocean wave simulation, volumetric solar photon rays, escaping 3D H2O molecules, rising vapor particles, and 3D cloud condensation.',
+    tags: ['3D VFX', 'Evaporation', 'Physics', 'Three.js', 'UnrealBloom'],
+    storyboard: {
+      id: 'tpl-evaporation-3d-vfx',
+      title: 'How Evaporation Lifts Oceans Into Clouds',
+      subtitle: 'Real-time 60fps Three.js PBR 3D ocean waves, H2O molecules & UnrealBloom solar VFX',
+      templateId: 'three-3d-animation',
+      themeId: 'warm-cream',
+      aspectRatio: '16:9',
+      fps: 60,
+      pacing: 'balanced',
+      showGrid: false,
+      showGrain: false,
+      sfxEnabled: true,
+      musicMood: 'cinematic',
+      voiceName: 'Kore',
+      brandTag: 'kine.',
+      scenes: [
+        {
+          id: 'evap-1',
+          durationSec: 5.5,
+          badge: '01 · SOLAR RADIATION',
+          headline: 'Sunlight Energizes the Ocean Surface',
+          subheadline: 'Golden solar photons strike liquid waves, pumping kinetic energy into surface H2O.',
+          voiceoverScript:
+            'Every second, blazing solar radiation strikes the ocean surface, pumping thermal energy into trillions of water molecules.',
+          accentMetric: '2.26 MJ/kg',
+          accentMetricLabel: 'LATENT HEAT',
+          vfxStage: {
+            environment: 'ocean-water',
+            vfx: 'rising-vapor',
+            vfxSecondary: 'solar-rays',
+            cameraMotion3D: 'orbit-smooth',
+            accentColor: '#38BDF8',
+            bloomStrength: 0.5,
+            actors: [
+              { id: 'sun', kind: 'sun-star', label: 'SOLAR PHOTONS', position: [1.85, 2.75, -3.2], scale: 1.0 },
+              { id: 'h2o', kind: 'h2o-molecule', label: 'SURFACE H2O', position: [-0.7, 1.05, -1.7], scale: 0.95, anim: 'rise' },
+            ],
+          },
+        },
+        {
+          id: 'evap-2',
+          durationSec: 5.5,
+          badge: '02 · MOLECULAR ESCAPE',
+          headline: 'Fast H2O Molecules Break Free as Vapor',
+          subheadline: 'High-velocity molecules snap hydrogen bonds and launch upward as invisible water vapor.',
+          voiceoverScript:
+            'The fastest vibrating water molecules snap their hydrogen bonds and launch skyward as invisible rising vapor.',
+          accentMetric: '600 m/s',
+          accentMetricLabel: 'MOLECULAR SPEED',
+          vfxStage: {
+            environment: 'ocean-water',
+            vfx: 'rising-vapor',
+            cameraMotion3D: 'dolly-macro',
+            accentColor: '#F59E0B',
+            bloomStrength: 0.52,
+            actors: [
+              { id: 'mols', kind: 'molecule-cluster', label: 'ESCAPING H2O VAPOR', position: [0, 1.35, -1.65], scale: 1.25, anim: 'rise' },
+            ],
+          },
+        },
+        {
+          id: 'evap-3',
+          durationSec: 5.5,
+          badge: '03 · CLOUD CONDENSATION',
+          headline: 'Cooling Vapor Condenses Into Storm Clouds',
+          subheadline: 'High in the cold troposphere, rising moisture clusters into billowing rain clouds.',
+          voiceoverScript:
+            'Miles above Earth, cold air slows that rising vapor back down, condensing it into towering rain clouds.',
+          accentMetric: '100% RH',
+          accentMetricLabel: 'DEW POINT',
+          vfxStage: {
+            environment: 'alpine-terrain',
+            vfx: 'rain-storm',
+            cameraMotion3D: 'crane-epic',
+            accentColor: '#60A5FA',
+            bloomStrength: 0.44,
+            actors: [
+              { id: 'cld-1', kind: 'volumetric-cloud', label: 'CUMULUS CONDENSATION', position: [-0.75, 2.35, -2.35], scale: 1.25 },
+              { id: 'cld-2', kind: 'volumetric-cloud', label: 'PRECIPITATION FRONT', position: [1.05, 2.5, -2.8], scale: 1.05, color: '#CBD5E1' },
+            ],
+          },
+        },
+      ],
+    },
+  },
+  {
     slug: 'the-four-seasons-of-india',
     category: 'Science & How-It-Works',
     featuredChip: 'Seasons of India',

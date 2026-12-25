@@ -896,9 +896,9 @@ export async function enrichStoryboardMedia(
   options?: { enableAiVoice?: boolean }
 ): Promise<{ storyboard: KineStoryboard; voiceGenerated: boolean; imagesResolved: number }> {
   const enableVoice = options?.enableAiVoice !== false && Boolean(config.geminiApiKey);
-  const needsImages =
-    storyboard.templateId === 'cinematic-explainer' ||
-    storyboard.scenes.some((s) => Boolean(s.visualQuery));
+  // STRICT ZERO-STOCK-IMAGE RULE: Only fetch web photography when the user explicitly selects 'cinematic-explainer'.
+  // Default 'three-3d-animation' renders 100% pure real-time 60fps Three.js PBR + UnrealBloom 3D VFX graphics!
+  const needsImages = storyboard.templateId === 'cinematic-explainer';
   const usedUrls = new Set<string>();
   let imagesResolved = 0;
   let voiceGenerated = false;
