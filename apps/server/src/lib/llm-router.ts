@@ -44,8 +44,8 @@ TEMPLATE SELECTION RULES (if user did not lock templateId):
 - DEFAULT TO "cinematic-explainer" (HYBRID PIXAR-3D CGI + REAL-WORLD PLACES + WEBGL 2.5D DEPTH-PARALLAX ENGINE) FOR ALMOST ALL PROMPTS!
   * For real-world landmarks, tourist spots, temples, forts, and real people (e.g. "Shaniwar Wada", "Sinhagad Fort", "Dagdusheth Halwai Ganpati Temple", "Aga Khan Palace", "Virat Kohli"), set "visualMode": "real-place" AND write exact landmark "visualQuery" (for authentic verified Beat 1 photography) PLUS a vivid Pixar-3D "visualPrompt" (for stylized animated Beat 2 hybrid cut!).
   * For ALL animated stories, characters (e.g. Tung Tung Sahur / Pixar stories), science, evaporation, human body, reproduction, history tales, and concepts, set "visualMode": "genai-3d" AND write a richly detailed Blender Cycles / Pixar 3D CGI "visualPrompt" (like a Pixar animated movie still with warm lighting, rich materials, expressive 3D characters, and zero text!).
-- Use "versus-battle" ONLY for explicit "X vs Y" comparisons.
-- Use "kinetic-data-chart" ONLY when the user explicitly asks for bar/line financial charts.
+- Use "versus-battle" WHENEVER the prompt compares two options ("X vs Y", "Compare A vs B", "Age 23 vs Age 33", "Service IT vs Product Startup")!
+- Use "kinetic-data-chart" WHENEVER the prompt focuses on financial compounding, SIP returns, statistics, numbers, growth curves, or benchmarks!
 - Use "system-explainer" ONLY for software microservice topology diagrams.
 - Use "product-launch" ONLY for SaaS UI mockups.
 

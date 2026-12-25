@@ -536,7 +536,8 @@ export const CinematicExplainerScene: React.FC<Props> = ({
   const sheenOffset = interpolate(shotProg, [0, 1], [-30, 130]);
 
   const statSpring = spring({ frame: Math.max(0, frame - 8), fps, config: springCfg });
-  const sceneEnter = interpolate(frame, [0, 9], [0, 1], { extrapolateRight: 'clamp' });
+  const sceneEnter =
+    sceneIndex === 0 ? 1 : interpolate(frame, [0, 8], [0, 1], { extrapolateRight: 'clamp' });
   const sceneExit =
     sceneIndex < totalScenes - 1
       ? interpolate(frame, [sceneDurationFrames - 9, sceneDurationFrames], [1, 0], {
@@ -622,7 +623,7 @@ export const CinematicExplainerScene: React.FC<Props> = ({
           paddingLeft: padX,
           paddingRight: padX,
           paddingTop: padY,
-          paddingBottom: isVertical ? 64 : 36,
+          paddingBottom: isVertical ? 148 : 46,
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'space-between',

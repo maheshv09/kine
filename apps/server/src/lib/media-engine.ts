@@ -74,7 +74,7 @@ function isGoodImageUrl(url: string, title = '', targetContext = ''): boolean {
     lower.includes('coat_of_arms') ||
     lower.includes('locator_map') ||
     lower.includes('location_map') ||
-    /(?:^|[_\-\s/])(map|maps|district|districts|taluk|census|soil|soils|topographic|administrative|political|relief|atlas|diagram|chart|graph|infographic|schematic|blueprint|timeline|manuscript|birch|parchment|folio|inscription|codex|scroll|papyrus|page_of|book_page)(?:[_\-\s.]|$)/i.test(
+    /(?:^|[_\-\s/])(map|maps|district|districts|taluk|census|soil|soils|topographic|administrative|political|relief|atlas|diagram|chart|graph|infographic|schematic|blueprint|timeline|manuscript|birch|parchment|folio|inscription|codex|scroll|papyrus|page_of|book_page|flowchart|framework|figure|fig|slide|screenshot|inspiron|residential|suburban|garage)(?:[_\-\s.]|$)/i.test(
       lower
     ) ||
     lower.includes('icon') ||
@@ -356,7 +356,7 @@ async function searchWikimediaCommonsImage(
         const info = p.imageinfo?.[0];
         const url = info?.thumburl || info?.url;
         if (!url || !isGoodImageUrl(url, p.title || '', `${query} ${contextHint}`)) continue;
-        if (!info?.mime || !/^image\/(jpeg|png|webp)/.test(info.mime)) continue;
+        if (!info?.mime || !/^image\/(jpeg|webp)/.test(info.mime)) continue;
         if (usedUrls.has(url)) continue;
         const w = info.width || 1280;
         const h = info.height || 720;

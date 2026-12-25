@@ -489,7 +489,7 @@ export const StudioPage: React.FC = () => {
                           active ? 'text-[#E04F33]' : 'text-[#635F59]'
                         }`}
                       >
-                        0{t.index + 1} · {t.scene.durationSec}s
+                        0{t.index + 1} · {Number(t.scene.durationSec).toFixed(1)}s
                       </span>
                       <div
                         className="flex items-center gap-0.5 opacity-80"

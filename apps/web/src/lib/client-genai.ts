@@ -157,7 +157,6 @@ export async function generateClient3DSceneImage(
               true,
               signal
             ),
-          () => callPollinationsFlux(prompt, width, height, signal),
         ]
       : [
           () =>
@@ -178,7 +177,6 @@ export async function generateClient3DSceneImage(
               false,
               signal
             ),
-          () => callPollinationsFlux(prompt, width, height, signal),
         ];
 
   for (const run of providers) {
