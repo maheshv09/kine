@@ -13,6 +13,31 @@ export interface ResolvedImage {
 
 const USER_AGENT = 'KineMotionStudio/1.0 (https://kine-studio.onrender.com)';
 
+const PLACE_OR_LANDMARK_QUERY_RE =
+  /\b(tourist|places?|palace|fort|fortress|castle|temple|mandir|mosque|masjid|church|cathedral|caves?|park|gardens?|lake|dam|hills?|mountains?|peaks?|valley|beach|island|city|town|monument|heritage|architecture|museum|bridge|tower|waterfalls?|falls|river|forest|sanctuary|ghats?|wada|mahal|memorial|tomb|stupa|ruins|market|street|plaza|square)\b/i;
+
+const HUMAN_BIO_DESCRIPTION_RE =
+  /\b(born \d{4}|politician|actor|actress|singer|musician|imam|prince|princess|spiritual leader|businessman|entrepreneur|cricketer|footballer|athlete|player|writer|author|poet|philosopher|monarch|emperor|king of|queen of|president of|prime minister|director|comedian|youtuber|model|journalist|scientist|general|soldier)\b/i;
+
+const LANDMARK_TITLE_WORD_RE =
+  /\b(palace|fort|fortress|castle|temple|mandir|mosque|church|cathedral|cave|caves|park|garden|gardens|lake|dam|hill|hills|mountain|peak|valley|beach|island|monument|museum|bridge|tower|waterfall|falls|river|forest|sanctuary|ghat|wada|mahal|memorial|tomb|stupa|stadium|airport|station|university|college)\b/i;
+
+function isUnwantedHumanBioForPlaceQuery(
+  query: string,
+  contextHint: string,
+  articleTitle: string,
+  description = '',
+  extract = ''
+): boolean {
+  const isPlaceQuery =
+    PLACE_OR_LANDMARK_QUERY_RE.test(query) || PLACE_OR_LANDMARK_QUERY_RE.test(contextHint);
+  if (!isPlaceQuery) return false;
+  // If the Wikipedia article title itself is a monument/building/place (e.g. "Aga Khan Palace"), allow it!
+  if (LANDMARK_TITLE_WORD_RE.test(articleTitle)) return false;
+  const bioSignal = `${description} ${extract.slice(0, 200)}`;
+  return HUMAN_BIO_DESCRIPTION_RE.test(bioSignal);
+}
+
 function isGoodImageUrl(url: string, title = ''): boolean {
   const lower = url.toLowerCase();
   const titleLower = title.toLowerCase();
@@ -22,10 +47,17 @@ function isGoodImageUrl(url: string, title = ''): boolean {
   if (
     lower.includes('flag_of_') ||
     lower.includes('coat_of_arms') ||
+    lower.includes('locator_map') ||
+    lower.includes('location_map') ||
+    lower.includes('_map.') ||
     lower.includes('icon') ||
     lower.includes('logo') ||
+    lower.includes('plaque') ||
+    lower.includes('stamp') ||
+    lower.includes('signature') ||
     lower.includes('collage') ||
     titleLower.includes('collage') ||
+    titleLower.includes('map of') ||
     titleLower.includes('grid') ||
     titleLower.includes('poster')
   ) {
@@ -38,85 +70,111 @@ function wrapProxyUrl(rawUrl: string): string {
   return `/api/media/image?url=${encodeURIComponent(rawUrl)}`;
 }
 
-/** Exact Wikipedia subject lookup via opensearch + REST summary — nails iconic people, landmarks & places */
+/**
+ * Exact Wikipedia subject lookup via full-text search + REST summary with place-vs-person disambiguation.
+ * Never truncates "Aga Khan Palace" -> "Aga Khan" (person) when looking up a landmark/place!
+ */
 async function searchExactWikipediaSubject(
   query: string,
+  contextHint: string,
   usedUrls: Set<string>
 ): Promise<ResolvedImage | null> {
-  const words = query.trim().split(/\s+/).filter(Boolean);
-  const candidates = Array.from(
-    new Set([
-      query.trim(),
-      words.length >= 2 ? words.slice(0, 2).join(' ') : '',
-      words.length >= 3 ? words.slice(0, 3).join(' ') : '',
-    ].filter(Boolean))
-  );
+  const cleaned = query.trim();
+  if (!cleaned) return null;
+  const words = cleaned.split(/\s+/).filter(Boolean);
+  const hasPlaceWord = PLACE_OR_LANDMARK_QUERY_RE.test(cleaned);
+
+  // Order candidates from most specific (full query, 4 words, 3 words) to broader.
+  // CRITICAL: Never slice a 3+ word place/landmark query ("Aga Khan Palace") down to 2 words ("Aga Khan")!
+  const rawCandidates = [
+    cleaned,
+    words.length >= 4 ? words.slice(0, 4).join(' ') : '',
+    words.length >= 3 ? words.slice(0, 3).join(' ') : '',
+    !hasPlaceWord && words.length >= 2 ? words.slice(0, 2).join(' ') : '',
+  ].filter(Boolean);
+  const candidates = Array.from(new Set(rawCandidates));
 
   for (const term of candidates) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
     try {
-      const searchUrl = `https://en.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(term)}&limit=3&format=json`;
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 4500);
-      try {
-        const sr = await fetch(searchUrl, {
+      // Use full-text Wikipedia search (srsearch) instead of strict prefix-only opensearch
+      // so "Aga Khan Palace Pune" immediately finds "Aga Khan Palace"!
+      const searchUrl = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(term)}&srlimit=4&format=json`;
+      const sr = await fetch(searchUrl, {
+        headers: { 'User-Agent': USER_AGENT },
+        signal: controller.signal,
+      });
+      if (!sr.ok) continue;
+      const sd = (await sr.json()) as {
+        query?: { search?: Array<{ title?: string; snippet?: string }> };
+      };
+      const hits = sd.query?.search || [];
+      const termTokens = term
+        .toLowerCase()
+        .split(/\s+/)
+        .filter((w) => w.length > 2);
+
+      for (const hit of hits) {
+        const title = hit.title || '';
+        if (!title) continue;
+        const titleLower = title.toLowerCase();
+        const matchCount = termTokens.filter((tok) => titleLower.includes(tok)).length;
+        if (matchCount === 0) continue;
+        // If searching a landmark like "Aga Khan Palace", require the landmark noun or >=2 matching tokens
+        if (hasPlaceWord && termTokens.length >= 2 && matchCount < 2) {
+          continue;
+        }
+
+        const sumUrl = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title.replace(/ /g, '_'))}`;
+        const sumRes = await fetch(sumUrl, {
           headers: { 'User-Agent': USER_AGENT },
           signal: controller.signal,
         });
-        if (!sr.ok) continue;
-        const sd = (await sr.json()) as [string, string[]];
-        const titles = sd[1] || [];
-        const termTokens = term
-          .toLowerCase()
-          .split(/\s+/)
-          .filter((w) => w.length > 1);
+        if (!sumRes.ok) continue;
+        const sum = (await sumRes.json()) as {
+          title?: string;
+          description?: string;
+          extract?: string;
+          thumbnail?: { source: string; width: number; height: number };
+          originalimage?: { source: string; width: number; height: number };
+        };
 
-        for (const title of titles) {
-          const titleLower = title.toLowerCase();
-          // Ensure the Wikipedia article title genuinely matches our target subject
-          const matchCount = termTokens.filter((tok) => titleLower.includes(tok)).length;
-          if (matchCount === 0) continue;
-          if (termTokens.length >= 2 && matchCount < 2 && !titleLower.startsWith(termTokens[0])) {
-            continue;
-          }
-
-          const sumUrl = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title.replace(/ /g, '_'))}`;
-          const sumRes = await fetch(sumUrl, {
-            headers: { 'User-Agent': USER_AGENT },
-            signal: controller.signal,
-          });
-          if (!sumRes.ok) continue;
-          const sum = (await sumRes.json()) as {
-            title?: string;
-            thumbnail?: { source: string; width: number; height: number };
-            originalimage?: { source: string; width: number; height: number };
-          };
-
-          // Prefer crisp ~1280px thumbnail (fast) or original if modest size
-          const img =
-            sum.originalimage && sum.originalimage.width <= 1800 && sum.originalimage.width >= 480
-              ? sum.originalimage
-              : sum.thumbnail;
-          if (!img?.source || !isGoodImageUrl(img.source, sum.title || '')) continue;
-          if (usedUrls.has(img.source)) continue;
-          if (img.width < 320 && img.height < 320) continue;
-
-          // Request high-res 1280px thumb when coming from Wikimedia thumb URL
-          const upgradedUrl = img.source.replace(/\/\d+px-/, '/1280px-');
-          const isPortrait = img.height > img.width * 1.04;
-          return {
-            rawUrl: upgradedUrl,
-            proxiedUrl: wrapProxyUrl(upgradedUrl),
-            width: img.width,
-            height: img.height,
-            imageFit: isPortrait ? 'portrait-card' : 'cover',
-            attribution: `Wikipedia · ${sum.title || title}`,
-          };
+        if (
+          isUnwantedHumanBioForPlaceQuery(
+            cleaned,
+            contextHint,
+            sum.title || title,
+            sum.description || '',
+            sum.extract || ''
+          )
+        ) {
+          continue;
         }
-      } finally {
-        clearTimeout(timer);
+
+        const img =
+          sum.originalimage && sum.originalimage.width <= 1920 && sum.originalimage.width >= 560
+            ? sum.originalimage
+            : sum.thumbnail;
+        if (!img?.source || !isGoodImageUrl(img.source, sum.title || '')) continue;
+        const upgradedUrl = img.source.replace(/\/\d+px-/, '/1280px-');
+        if (usedUrls.has(img.source) || usedUrls.has(upgradedUrl)) continue;
+        if (img.width < 360 && img.height < 360) continue;
+
+        const isPortrait = img.height > img.width * 1.08;
+        return {
+          rawUrl: upgradedUrl,
+          proxiedUrl: wrapProxyUrl(upgradedUrl),
+          width: img.width,
+          height: img.height,
+          imageFit: isPortrait ? 'portrait-card' : 'cover',
+          attribution: `Wikipedia · ${sum.title || title}`,
+        };
       }
     } catch {
       // Try next candidate
+    } finally {
+      clearTimeout(timer);
     }
   }
   return null;
@@ -269,23 +327,39 @@ export async function resolveVisualForScene(
 ): Promise<ResolvedImage | null> {
   const cleanQuery = visualQuery.trim() || fallbackKeywords.trim();
   if (!cleanQuery) return null;
+  const isPlaceQuery =
+    PLACE_OR_LANDMARK_QUERY_RE.test(cleanQuery) || PLACE_OR_LANDMARK_QUERY_RE.test(fallbackKeywords);
 
-  // Run exact Wikipedia subject lookup + title-filtered Wiki search + Openverse in parallel!
-  const [exactWiki, wikiHit, openverseHit] = await Promise.all([
-    searchExactWikipediaSubject(cleanQuery, usedUrls),
+  // Run exact Wikipedia subject lookup + Wikimedia Commons full query + Openverse in parallel!
+  const [exactWiki, commonsExact, wikiHit, openverseHit] = await Promise.all([
+    searchExactWikipediaSubject(cleanQuery, fallbackKeywords, usedUrls),
+    searchWikimediaCommonsImage(cleanQuery, usedUrls),
     searchWikipediaImage(cleanQuery, usedUrls),
     searchOpenverseImage(cleanQuery, usedUrls),
   ]);
 
-  // 1. Exact Wikipedia article match wins first (guarantees real portraits of Virat Kohli, Sachin, MS Dhoni, exact landmarks!)
+  // 1. Exact disambiguated Wikipedia article match wins first (guarantees real landmarks & real portraits!)
+  if (exactWiki && (!isPlaceQuery || exactWiki.imageFit === 'cover')) {
+    usedUrls.add(exactWiki.rawUrl);
+    return exactWiki;
+  }
+  // 2. High-res Wikimedia Commons photo matching the exact full query (great for multiple angles of Shaniwar Wada / Sinhagad / Aga Khan Palace!)
+  if (commonsExact && commonsExact.imageFit === 'cover' && commonsExact.width >= 800) {
+    usedUrls.add(commonsExact.rawUrl);
+    return commonsExact;
+  }
   if (exactWiki) {
     usedUrls.add(exactWiki.rawUrl);
     return exactWiki;
   }
-  // 2. Landscape title-matched Wikipedia photo or wide Openverse scenic photo
+  // 3. Landscape title-matched Wikipedia photo or wide Openverse scenic photo
   if (wikiHit && wikiHit.imageFit === 'cover' && wikiHit.width >= 800) {
     usedUrls.add(wikiHit.rawUrl);
     return wikiHit;
+  }
+  if (commonsExact) {
+    usedUrls.add(commonsExact.rawUrl);
+    return commonsExact;
   }
   if (openverseHit && openverseHit.imageFit === 'cover') {
     usedUrls.add(openverseHit.rawUrl);
@@ -296,17 +370,19 @@ export async function resolveVisualForScene(
     return wikiHit;
   }
 
-  // Fallback: shorter 2-word query against Wikimedia Commons + Openverse
-  const shortQuery = cleanQuery.split(/\s+/).slice(0, 2).join(' ');
-  const [commonsHit, openverseShort] = await Promise.all([
-    searchWikimediaCommonsImage(shortQuery, usedUrls),
-    shortQuery !== cleanQuery ? searchOpenverseImage(shortQuery, usedUrls) : Promise.resolve(null),
-  ]);
-
-  const pick = commonsHit || openverseShort;
-  if (pick) {
-    usedUrls.add(pick.rawUrl);
-    return pick;
+  // Fallback: keep at least 3 words on place queries so "Aga Khan Palace" is never truncated to "Aga Khan"
+  const sliceCount = isPlaceQuery ? 3 : 2;
+  const shortQuery = cleanQuery.split(/\s+/).slice(0, sliceCount).join(' ');
+  if (shortQuery && shortQuery !== cleanQuery) {
+    const [commonsHit, openverseShort] = await Promise.all([
+      searchWikimediaCommonsImage(shortQuery, usedUrls),
+      searchOpenverseImage(shortQuery, usedUrls),
+    ]);
+    const pick = commonsHit || openverseShort;
+    if (pick) {
+      usedUrls.add(pick.rawUrl);
+      return pick;
+    }
   }
 
   return null;
@@ -507,6 +583,21 @@ function analyzeAndTrimWav(
   };
 }
 
+/**
+ * Strips any accidental LLM prompt/stage-direction prefixes so Gemini Neural TTS speaks ONLY the exact story script!
+ */
+export function sanitizeSpokenScript(raw: string): string {
+  return raw
+    .replace(/^read aloud[^:]*:\s*/i, '')
+    .replace(/^(narrator|voiceover|vo|speaker|host|script)\s*:\s*/i, '')
+    .replace(/\[[^\]]*\]/g, ' ')
+    .replace(/\([^)]*(pause|music|sfx|tone|voice|beat)[^)]*\)/gi, ' ')
+    .replace(/[*_#`~]+/g, '')
+    .replace(/^["'“”]+|["'“”]+$/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 export async function synthesizeNeuralVoiceover(
   text: string,
   voiceName: VoiceName,
@@ -519,7 +610,7 @@ export async function synthesizeNeuralVoiceover(
   wordTimings: WordTiming[];
   audioEnvelope: number[];
 } | null> {
-  const cleaned = text.trim();
+  const cleaned = sanitizeSpokenScript(text);
   if (!cleaned || !apiKey) return null;
 
   const ttsModels = [
@@ -543,7 +634,8 @@ export async function synthesizeNeuralVoiceover(
             {
               parts: [
                 {
-                  text: `Read aloud crisply and naturally like a modern documentary narrator at a steady engaging pace (no intro or extra words): ${cleaned}`,
+                  // CRITICAL: Pass ONLY the pure spoken script—Gemini TTS reads text literally!
+                  text: cleaned,
                 },
               ],
             },
@@ -804,12 +896,14 @@ export async function enrichStoryboardMedia(
   options?: { enableAiVoice?: boolean }
 ): Promise<{ storyboard: KineStoryboard; voiceGenerated: boolean; imagesResolved: number }> {
   const enableVoice = options?.enableAiVoice !== false && Boolean(config.geminiApiKey);
-  const needsImages = storyboard.templateId === 'cinematic-explainer';
+  const needsImages =
+    storyboard.templateId === 'cinematic-explainer' ||
+    storyboard.scenes.some((s) => Boolean(s.visualQuery));
   const usedUrls = new Set<string>();
   let imagesResolved = 0;
   let voiceGenerated = false;
 
-  // Step 1: Resolve 2 distinct visual shots per scene so the video cuts dynamically every ~3-4s!
+  // Step 1: Resolve 2 distinct verified visual shots per scene so documentary mode cuts cleanly between real angles!
   const scenesWithImages = [...storyboard.scenes];
   if (needsImages) {
     for (let i = 0; i < scenesWithImages.length; i++) {
@@ -830,9 +924,9 @@ export async function enrichStoryboardMedia(
         )
       ).slice(0, 2);
 
-      // Ensure at least 2 distinct queries when no procedural cutaway module is active
-      if (shotQueries.length < 2 && (!sc.visualModule || sc.visualModule === 'none')) {
-        shotQueries.push(`${sc.headline.split(/\s+/).slice(0, 3).join(' ')} ${storyboard.title.split(/\s+/).slice(0, 2).join(' ')}`);
+      // Ensure 2 distinct queries so multi-shot cinema cuts stay 100% on real photography (zero random sci-fi globes!)
+      if (shotQueries.length < 2 && shotQueries[0]) {
+        shotQueries.push(`${shotQueries[0]} ${storyboard.title.split(/\s+/).slice(0, 2).join(' ')}`.trim());
       }
 
       const resolvedShots: NonNullable<typeof sc.bRollShots> = [];
@@ -904,13 +998,16 @@ export async function enrichStoryboardMedia(
     const slice = finalScenes.slice(start, start + batchSize);
     const results = await Promise.all(
       slice.map(async (sc) => {
-        if (!enableVoice || !sc.voiceoverScript) return { scene: sc, pcmInfo: null };
+        const cleanScript = sc.voiceoverScript ? sanitizeSpokenScript(sc.voiceoverScript) : '';
+        if (!enableVoice || !cleanScript) {
+          return { scene: { ...sc, voiceoverScript: cleanScript }, pcmInfo: null };
+        }
         const tts = await synthesizeNeuralVoiceover(
-          sc.voiceoverScript,
+          cleanScript,
           storyboard.voiceName || 'Kore',
           config.geminiApiKey
         );
-        if (!tts) return { scene: sc, pcmInfo: null };
+        if (!tts) return { scene: { ...sc, voiceoverScript: cleanScript }, pcmInfo: null };
         voiceGenerated = true;
 
         // Frame-exact duration (exact multiple of 1/60s so getSceneTimings has ZERO cumulative drift!)
@@ -929,6 +1026,7 @@ export async function enrichStoryboardMedia(
         return {
           scene: {
             ...sc,
+            voiceoverScript: cleanScript,
             voiceoverAudioUrl: tts.audioUrl,
             wordTimings: shiftedTimings,
             audioEnvelope: tts.audioEnvelope,

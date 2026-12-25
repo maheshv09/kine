@@ -10,13 +10,22 @@ export interface TemplateDefinition {
 }
 
 export const TEMPLATE_DEFINITIONS: Record<TemplateId, TemplateDefinition> = {
+  'three-3d-animation': {
+    id: 'three-3d-animation',
+    name: '3D Animated World & Characters',
+    styleReference: 'Pixar Clay / @animate.cloud 3D Cinema',
+    description:
+      'Real WebGL Three.js 3D worlds, architectural landmarks, warm sunlight & contact shadows, articulated 3D characters that walk, wave, type & gesture, dynamic 3D camera cuts, and synced neural voiceover.',
+    bestFor: 'Stories, skits, explainers, travel landmarks, science & viral Reels',
+    defaultAspectRatio: '9:16',
+  },
   'cinematic-explainer': {
     id: 'cinematic-explainer',
-    name: 'Cinematic AI Documentary',
-    styleReference: 'Vox / Netflix Visual Story + AI Voice',
+    name: 'Real HD Documentary Cinema',
+    styleReference: 'Netflix / National Geographic B-Roll + AI Voice',
     description:
-      'High-resolution curated & AI-generated scenes with 60fps Ken Burns camera motion, live rain/snow/sunbeam/ember VFX, ambient music, synced karaoke subtitles, and real neural voiceover.',
-    bestFor: 'Any topic—nature, sports, history, biographies, travel, science & explainers',
+      'Full-bleed verified HD landmark & subject photography/video with 60fps cinema camera motion, subtle atmospheric lighting, synced subtitles, and neural voiceover.',
+    bestFor: 'Real-world travel guides, biographies, nature, sports & history',
     defaultAspectRatio: '16:9',
   },
   'animated-scene': {
@@ -164,6 +173,47 @@ export function createDefaultScene(templateId: TemplateId, index: number): KineS
   const badge = `0${index + 1}`;
 
   switch (templateId) {
+    case 'three-3d-animation':
+      return {
+        id,
+        durationSec: 5.5,
+        badge,
+        headline: '3D Animated Story Scene',
+        subheadline: 'Articulated 3D characters and sunlit Three.js environments rendered live at 60fps.',
+        voiceoverScript:
+          'Watch how full three-dimensional worlds and expressive characters bring any story to life right inside your browser.',
+        accentMetric: '60 FPS',
+        accentMetricLabel: '3D WEBGL ENGINE',
+        threeStage: {
+          preset: 'city-sidewalk',
+          timeOfDay: 'golden-hour',
+          cameraShot: 'over-shoulder',
+          weather: 'sunbeams',
+          captionStyle: 'viral-reel',
+          characters: [
+            {
+              id: 'c1',
+              action: 'wave',
+              expression: 'happy',
+              shirtColor: '#F8FAFC',
+              pantsColor: '#3B5998',
+              skinTone: '#E8B89A',
+              hairStyle: 'textured-side',
+              hairColor: '#2B1D12',
+            },
+            {
+              id: 'c2',
+              action: 'walk',
+              expression: 'curious',
+              shirtColor: '#EAB308',
+              pantsColor: '#4A3728',
+              skinTone: '#8D5524',
+              hairStyle: 'short-crop',
+              hairColor: '#111113',
+            },
+          ],
+        },
+      };
     case 'cinematic-explainer':
       return {
         id,

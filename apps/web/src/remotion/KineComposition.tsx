@@ -21,6 +21,7 @@ import { KineticDataChartScene } from './templates/KineticDataChartScene';
 import { ProductLaunchScene } from './templates/ProductLaunchScene';
 import { StoryTimelineScene } from './templates/StoryTimelineScene';
 import { SystemExplainerScene } from './templates/SystemExplainerScene';
+import { ThreeAnimatedScene } from './templates/ThreeAnimatedScene';
 import { VersusBattleScene } from './templates/VersusBattleScene';
 import { ViralHookReelScene } from './templates/ViralHookReelScene';
 
@@ -69,6 +70,7 @@ export const KineComposition: React.FC<KineCompositionProps> = ({
   const popSfx = getMicroPopSfxUri();
   const whooshSfx = getSoftWhooshSfxUri();
   const ambientMusicUri = getAmbientMusicUri(storyboard.musicMood || 'cinematic');
+  const isThree3D = storyboard.templateId === 'three-3d-animation';
   const isCinematic = storyboard.templateId === 'cinematic-explainer';
 
   // Prefer single continuous preloaded master narration track (zero scene-boundary buffering/cuts!)
@@ -84,7 +86,17 @@ export const KineComposition: React.FC<KineCompositionProps> = ({
           from={t.startFrame}
           durationInFrames={t.durationInFrames}
         >
-          {isCinematic ? (
+          {isThree3D ? (
+            <ThreeAnimatedScene
+              scene={t.scene}
+              sceneIndex={t.index}
+              totalScenes={timings.length}
+              sceneDurationFrames={t.durationInFrames}
+              pacing={storyboard.pacing}
+              brandTag={storyboard.brandTag || 'kine.'}
+              showWatermark={showWatermark}
+            />
+          ) : isCinematic ? (
             <CinematicExplainerScene
               scene={t.scene}
               sceneIndex={t.index}

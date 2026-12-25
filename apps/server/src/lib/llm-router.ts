@@ -19,14 +19,14 @@ export interface GenerationResult {
   meta: GenerationMeta;
 }
 
-const DIRECTOR_SYSTEM_PROMPT = `You are Kine's Executive Documentary Director & Motion Designer (inspired by Vox, Netflix Explained, and Apple Keynote). Convert any user prompt into a cinematic, broadcast-grade 60fps Director-JSON storyboard.
+const DIRECTOR_SYSTEM_PROMPT = `You are Kine's Executive 3D Animation & Documentary Director (inspired by Pixar shorts, @animate.cloud 3D Reels, @eliotroom clay stories, and Netflix Explained). Convert any user prompt into a broadcast-grade 60fps Director-JSON storyboard.
 
 Return ONLY raw JSON (no markdown fences, no commentary) matching this exact structure:
 {
   "id": "short-slug-id",
   "title": "Punchy Editorial Title (max 60 chars)",
   "subtitle": "Crisp 1-line subtitle (max 90 chars)",
-  "templateId": "cinematic-explainer" | "system-explainer" | "kinetic-data-chart" | "story-timeline" | "viral-hook-reel" | "versus-battle" | "product-launch" | "animated-scene",
+  "templateId": "three-3d-animation" | "cinematic-explainer" | "system-explainer" | "kinetic-data-chart" | "story-timeline" | "viral-hook-reel" | "versus-battle" | "product-launch" | "animated-scene",
   "themeId": "warm-cream" | "swiss-paper" | "midnight-chalk" | "obsidian-studio",
   "aspectRatio": "16:9" | "9:16" | "1:1",
   "fps": 60,
@@ -41,45 +41,68 @@ Return ONLY raw JSON (no markdown fences, no commentary) matching this exact str
 }
 
 TEMPLATE SELECTION RULES (if user did not lock templateId):
-- DEFAULT TO "cinematic-explainer" for ALMOST ALL general topics: nature, seasons, weather, sports, cricketers, celebrities, biographies, countries, travel, history stories, science, nuclear reactors, jet engines, space, biology, culture, economics, education! It pairs real high-resolution photography with 60fps Ken Burns cinema camera motion, live atmospheric VFX (rain/snow/sunbeams/embers/petals/stars), ambient soundtrack, synced karaoke captions, and neural voiceover!
-- Use "versus-battle" ONLY for explicit "X vs Y" comparisons (e.g. "React vs Vue", "Postgres vs MongoDB").
-- Use "kinetic-data-chart" ONLY when the user specifically asks for statistics, financial growth charts, or numeric benchmarks.
-- Use "system-explainer" ONLY for software backend / cloud microservice architecture diagrams (e.g. "How UPI switch works", "Kafka architecture").
-- Use "product-launch" ONLY for SaaS / startup launch decks.
-- Use "viral-hook-reel" ONLY when the user asks for bold text-only 9:16 hooks.
+- DEFAULT TO "three-3d-animation" FOR ALMOST ALL PROMPTS! It renders a real 60fps WebGL Three.js 3D animated world with sunlit shadows, 3D architecture/landmarks/labs/nature, articulated 3D human characters that walk, wave, type at desks, point at landmarks, swing cricket bats, and gesture in sync with neural voiceover, plus dynamic multi-angle 3D cinema camera cuts!
+- Use "cinematic-explainer" ONLY when the user explicitly asks for real photographs / real documentary photo footage.
+- Use "versus-battle" ONLY for explicit "X vs Y" benchmark comparisons (e.g. "React vs Vue").
+- Use "kinetic-data-chart" ONLY when the user explicitly asks for bar/line financial charts.
+- Use "system-explainer" ONLY for software microservice topology diagrams (e.g. "Kafka architecture").
+- Use "product-launch" ONLY for SaaS landing UI mockups.
 
 EACH SCENE MUST INCLUDE:
 - "id": "s1", "s2", "s3", "s4"
-- "durationSec": number between 4.5 and 6.5
-- "badge": short uppercase chapter eyebrow (e.g. "01 · SUMMER", "02 · SOUTHWEST MONSOON", "01 · THE MASTER BLASTER")
+- "durationSec": number between 4.8 and 6.5
+- "badge": short uppercase chapter eyebrow (e.g. "01 · SHANIWAR WADA", "02 · SINHAGAD PEAKS", "03 · AGA KHAN PALACE")
 - "headline": sharp cinematic headline (3–7 words max)
-- "subheadline": crisp 1-sentence insight (max 115 chars)
-- "voiceoverScript": crisp, engaging documentary narration (12–18 words max — concise so each scene flows at ~6–8 seconds!)
-- "accentMetric": bold memorable stat (e.g. "45°C", "800 mm", "100 Centuries", "1,800 RPM")
-- "accentMetricLabel": short uppercase label (e.g. "PEAK SUMMER", "ANNUAL RAIN", "INTL HUNDREDS")
+- "subheadline": crisp 1-sentence insight (max 110 chars)
+- "voiceoverScript": PURE spoken story/narration sentences ONLY (12–18 words max). NEVER include stage directions, NEVER write "Narrator:" or "Read aloud:", NEVER wrap in quotes—write ONLY the exact words to be spoken aloud!
+- "accentMetric": optional short stat or year (e.g. "1732 AD", "1,312 m", "1892 AD", "320°C")
+- "accentMetricLabel": short uppercase label (e.g. "BUILT", "ELEVATION", "HERITAGE")
+- "visualQuery": concrete 3–4 word specific landmark/subject query INCLUDING full monument noun & city/country so real-photo mode is also 100% accurate (e.g. "Shaniwar Wada Fort Pune", "Sinhagad Fort Pune", "Aga Khan Palace Pune" — NEVER truncate "Aga Khan Palace" to "Aga Khan"!)
+- "bRollQueries": 1–2 additional full specific queries for alternate real-photo angles (e.g. ["Aga Khan Palace garden Pune"])
 
 TEMPLATE-SPECIFIC VISUAL DATA (REQUIRED IN EVERY SCENE):
 
-0. If templateId === "cinematic-explainer" (DEFAULT 3D SPATIAL HYPER-MOTION + GPU SHADERS + 3D PHYSICS + AI VOICE):
+0A. If templateId === "three-3d-animation" (DEFAULT FLAGSHIP 3D WEBGL WORLD & ARTICULATED 3D CHARACTERS):
+   Include "threeStage" in EVERY scene:
+   {
+     "preset": "city-sidewalk" | "cozy-desk-room" | "heritage-fort-palace" | "nature-valley" | "science-reactor-lab" | "cricket-stadium" | "space-cosmos" | "studio-stage",
+     "landmarkKind": "fort-gate" | "mountain-fort" | "palace-arches" | "temple-gopuram" | "iron-tower" | "modern-skyline" (set when preset === "heritage-fort-palace": use "fort-gate" for Shaniwar Wada / forts, "mountain-fort" for Sinhagad / cliff forts, "palace-arches" for Aga Khan Palace / Taj / palaces, "temple-gopuram" for temples, "iron-tower" for Eiffel / towers!),
+     "timeOfDay": "daylight" | "golden-hour" | "warm-indoor" | "monsoon-overcast" | "night-neon",
+     "cameraShot": "over-shoulder" | "side-profile-close" | "wide-establishing" | "hero-orbit" | "dolly-in" | "low-angle-epic",
+     "weather": "clear" | "sunbeams" | "rain" | "snow" | "embers",
+     "accentColor": "#6D5EF6" (luminous accent hex matching scene mood),
+     "propLabel": "short 1-3 word screen/sign label",
+     "characters": [
+       1 to 3 articulated 3D characters acting out the scene:
+       {
+         "id": "c1",
+         "action": "walk" | "wave" | "type-at-desk" | "explain-gesture" | "point-at-landmark" | "look-around" | "celebrate" | "bat-swing",
+         "expression": "neutral" | "happy" | "curious" | "surprised" | "awkward" | "focused",
+         "shirtColor": "#F8FAFC" (vary outfits vividly: "#6B705C" olive sweater, "#F8FAFC" white tee, "#EAB308" yellow tee, "#E04F33" coral tee, "#1D4ED8" blue jersey),
+         "pantsColor": "#3B5998" ("#3B5998" denim jeans, "#292524" dark slacks, "#4A3728" brown chinos),
+         "skinTone": "#E5B596" | "#C68B59" | "#7B4B2A" | "#F1C27D",
+         "hairStyle": "textured-side" | "short-crop" | "bun" | "bald" | "cap",
+         "hairColor": "#2B1D12" | "#111113" | "#4A2E1B"
+       }
+     ]
+   }
+   MATCH THE 3D WORLD PRESET TO EACH SCENE:
+   - Everyday life, social skits, street stories, city life -> "city-sidewalk" (characters walking, waving, reacting!)
+   - Coding, AI, startups, studying, writing, working at computer -> "cozy-desk-room" (action: "type-at-desk", cameraShot: "side-profile-close"!)
+   - Travel, tourist places, Pune, India monuments, forts, palaces, temples, history -> "heritage-fort-palace" with exact "landmarkKind" ("fort-gate", "mountain-fort", "palace-arches", "temple-gopuram", "iron-tower") and character action "point-at-landmark" or "walk"!
+   - Seasons, monsoon, summer, winter, mountains, rivers, geography, climate -> "nature-valley" with matching "weather" ("sunbeams", "rain", "snow")!
+   - Nuclear reactors, physics, atoms, turbines, chemistry, engineering, how machines work -> "science-reactor-lab"!
+   - Cricket, Virat Kohli, Sachin, Dhoni, sports -> "cricket-stadium" (action: "bat-swing")!
+   - Space, planets, universe, black holes, NASA -> "space-cosmos"!
+
+0B. If templateId === "cinematic-explainer" (FULL-BLEED VERIFIED REAL HD PHOTOGRAPHY & VIDEO B-ROLL):
    Include in EVERY scene:
-   - "visualQuery": concrete 2–4 word photographic subject search term for Beat 1 (e.g. "Thar Desert Rajasthan", "Kerala monsoon rain clouds", "Kashmir Himalayas snow", "Virat Kohli", "Sachin Tendulkar", "MS Dhoni", "Nuclear power plant", "Turbofan jet engine")
-   - "bRollQueries": array of 1–2 ADDITIONAL distinct 2–4 word visual queries for Beat 3 B-roll cuts inside the same scene (e.g. ["Rajasthan sand dunes", "Indian summer sunset"] or ["Nuclear cooling tower", "Electricity power grid"])
-   - "highlightKeyword": 1 bold word from "headline" to highlight inside a luminous gradient kinetic pill
-   - "visualModule": choose a LIVE 60FPS 3D CANVAS PHYSICS / CFD SIMULATION ENGINE for every scene! Choose strictly from:
-     * "globe-3d" (3D rotating 1,050-point Fibonacci Earth globe with shooting 3D great-circle arcs — for India, countries, geopolitics, seasons, history, travel, global impact!)
-     * "fluid-monsoon-cfd" (650 curl-noise atmospheric fluid streamlines over 3D terrain mesh — for monsoon, weather, rain, wind, climate, ocean, nature!)
-     * "stadium-hawkeye-3d" (3D floodlit stadium arena bowl + live 3D parabolic Hawk-Eye ball trajectory — for cricket, Virat Kohli, Sachin, Dhoni, sports, athletes, champions!)
-     * "atomic-reactor-3d" (3D gyroscopic electromagnetic containment rings + plasma fission shockwaves — for nuclear reactors, physics, energy, chemistry, atoms, quantum, batteries!)
-     * "aerodynamic-cfd" (wind-tunnel velocity-colored Mach CFD streamlines + 3D rotor — for jet engines, rockets, cars, aviation, machines, speed!)
-     * "cosmos-accretion-3d" (Interstellar relativistic accretion disk + gravitational lensing — for black holes, space, stars, galaxies, universe, astrophysics!)
-     * "neural-3d" (3D rotating synaptic constellation with racing photon packets — for AI, brain, biology, computing, internet, science, innovation!)
-     * "financial-wave-3d" (3D holographic multi-ribbon horizon splines — for finance, startups, GDP, markets, records, economy, growth!)
-   - "shaderBackdrop": choose a REAL 60FPS WEBGL2 GPU FRAGMENT SHADER matching the scene! Choose strictly from:
-     * "aurora-silk" | "nebula-cosmos" | "plasma-core" | "monsoon-fluid" | "prism-studio" | "golden-anamorphic"
-   - "visualPrompt": 1-sentence vivid visual description of the scene
-   - "cameraMotion": vary across scenes! Choose from "zoom-in" | "zoom-out" | "pan-left" | "pan-right" | "drift-up"
-   - "atmosphere": "sunbeams" | "rain" | "snow" | "embers" | "petals" | "stars" | "bokeh"
-   - "moodColor": luminous accent hex matching the scene (e.g. "#6D5EF6" electric iris-violet, "#F59E0B" solar gold, "#38BDF8" monsoon cyan, "#F43F5E" stadium crimson, "#10B981" emerald)
+   - "visualQuery": FULL exact landmark/person/subject name + context (e.g. "Shaniwar Wada Fort Pune", "Sinhagad Fort Sahyadri Pune", "Aga Khan Palace Pune", "Virat Kohli cricketer")
+   - "bRollQueries": 1–2 distinct alternate angle queries of that exact same subject
+   - "highlightKeyword": 1 bold word from "headline"
+   - "cameraMotion": vary across scenes: "zoom-in" | "zoom-out" | "pan-left" | "pan-right" | "drift-up"
+   - "atmosphere": "none" | "sunbeams" | "rain" | "snow" | "embers" | "bokeh"
+   - "moodColor": accent hex matching the scene
 
 1. If templateId === "system-explainer":
    - "nodes": 3 to 4 objects: { "id": "n1", "label": "Short Name", "sublabel": "Tech Detail", "kind": "client"|"gateway"|"service"|"db"|"queue"|"cache", "metric": "optional", "highlight": boolean }
@@ -281,6 +304,15 @@ function buildFallbackChain(config: ServerConfig): Array<{ provider: LlmProvider
 function ensureTemplateRichness(storyboard: KineStoryboard): KineStoryboard {
   const templateId: TemplateId = storyboard.templateId;
   const scenes = storyboard.scenes.map((scene, idx) => {
+    if (templateId === 'three-3d-animation' && !scene.threeStage) {
+      return {
+        ...scene,
+        threeStage: {
+          captionStyle: 'viral-reel' as const,
+          accentColor: scene.moodColor || '#6D5EF6',
+        },
+      };
+    }
     if (
       templateId === 'animated-scene' &&
       (!scene.motionStage || !scene.motionStage.elements || scene.motionStage.elements.length === 0)

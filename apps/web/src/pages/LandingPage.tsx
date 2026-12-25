@@ -27,6 +27,7 @@ import {
   getSceneTimings,
   type AspectRatio,
   type KineStoryboard,
+  type TemplateId,
   type VideoFormat,
 } from '@kine/shared';
 import { KineticParticlesCanvas } from '../components/KineticParticlesCanvas';
@@ -41,6 +42,7 @@ export const LandingPage: React.FC = () => {
 
   const [prompt, setPrompt] = useState('');
   const [videoFormat, setVideoFormat] = useState<VideoFormat>('reel');
+  const [visualStyle, setVisualStyle] = useState<'3d' | 'documentary' | 'auto'>('3d');
   const [generating, setGenerating] = useState(false);
   const [genError, setGenError] = useState<string | null>(null);
   const [previewBoard, setPreviewBoard] = useState<KineStoryboard>(() =>
@@ -85,9 +87,16 @@ export const LandingPage: React.FC = () => {
     setGenerating(true);
     setGenError(null);
     try {
+      const templateOverride: TemplateId | undefined =
+        visualStyle === '3d'
+          ? 'three-3d-animation'
+          : visualStyle === 'documentary'
+            ? 'cinematic-explainer'
+            : undefined;
       const res = await generateStoryboardApi({
         prompt: cleaned,
         videoFormat,
+        templateId: templateOverride,
         aspectRatio: videoFormat === 'long-form' ? '16:9' : '9:16',
         themeId: previewBoard.themeId,
       });
@@ -137,7 +146,7 @@ export const LandingPage: React.FC = () => {
           >
             <div className="inline-flex items-center gap-2 rounded-full border border-[#E2DFF5] bg-white/95 px-3.5 py-1.5 text-xs font-medium text-[#5E5C6C] shadow-xs backdrop-blur-xs">
               <span className="inline-block h-2 w-2 rounded-full bg-[#6D5EF6]" />
-              <span>WebGL2 Shaders + 3D Physics Engine</span>
+              <span>Real Three.js 3D Characters &amp; Worlds + AI Voice</span>
               <span className="text-[#D4D0E8]">·</span>
               <span className="font-mono-code font-semibold text-[#6D5EF6]">
                 ₹49/mo India · $3.99/mo Global
@@ -168,32 +177,68 @@ export const LandingPage: React.FC = () => {
             transition={{ type: 'spring', stiffness: 360, damping: 30, delay: 0.1 }}
             className="mx-auto mt-8 max-w-3xl"
           >
-            {/* Reel vs Long-Form Toggle Pills */}
-            <div className="mb-3 flex items-center justify-center">
+            {/* Reel vs Long-Form + 3D Animated vs Real HD Documentary Selectors */}
+            <div className="mb-3 flex flex-wrap items-center justify-center gap-2">
               <div className="inline-flex rounded-full border border-[#E6E1D8] bg-white p-1 shadow-xs">
                 <button
                   type="button"
                   onClick={() => setVideoFormat('reel')}
-                  className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-medium transition-all ${
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-all ${
                     videoFormat === 'reel'
                       ? 'bg-[#111113] text-[#FAF8F4]'
                       : 'text-[#635F59] hover:text-[#111113]'
                   }`}
                 >
                   <Smartphone className="h-3.5 w-3.5" />
-                  Reel / Short (9:16 · ~30s)
+                  Reel (9:16 · ~30s)
                 </button>
                 <button
                   type="button"
                   onClick={() => setVideoFormat('long-form')}
-                  className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-medium transition-all ${
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-all ${
                     videoFormat === 'long-form'
                       ? 'bg-[#111113] text-[#FAF8F4]'
                       : 'text-[#635F59] hover:text-[#111113]'
                   }`}
                 >
                   <Film className="h-3.5 w-3.5" />
-                  Long-Form Video (16:9 · ~75s+)
+                  Long-Form (16:9 · ~75s+)
+                </button>
+              </div>
+
+              <div className="inline-flex rounded-full border border-[#E2DFF5] bg-white p-1 shadow-xs">
+                <button
+                  type="button"
+                  onClick={() => setVisualStyle('3d')}
+                  className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition-all ${
+                    visualStyle === '3d'
+                      ? 'bg-[#6D5EF6] text-white'
+                      : 'text-[#635F59] hover:text-[#111113]'
+                  }`}
+                >
+                  3D Animated World
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setVisualStyle('documentary')}
+                  className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition-all ${
+                    visualStyle === 'documentary'
+                      ? 'bg-[#111113] text-[#FAF8F4]'
+                      : 'text-[#635F59] hover:text-[#111113]'
+                  }`}
+                >
+                  Real HD Documentary
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setVisualStyle('auto')}
+                  className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition-all ${
+                    visualStyle === 'auto'
+                      ? 'bg-[#111113] text-[#FAF8F4]'
+                      : 'text-[#635F59] hover:text-[#111113]'
+                  }`}
+                >
+                  Charts &amp; Diagrams
                 </button>
               </div>
             </div>

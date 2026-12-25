@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 export const TemplateIdSchema = z.enum([
+  'three-3d-animation',
   'cinematic-explainer',
   'animated-scene',
   'system-explainer',
@@ -267,6 +268,105 @@ export const MotionStageSchema = z.object({
 });
 export type MotionStage = z.infer<typeof MotionStageSchema>;
 
+export const ThreePresetSchema = z.enum([
+  'city-sidewalk',
+  'cozy-desk-room',
+  'heritage-fort-palace',
+  'nature-valley',
+  'science-reactor-lab',
+  'cricket-stadium',
+  'space-cosmos',
+  'studio-stage',
+]);
+export type ThreePreset = z.infer<typeof ThreePresetSchema>;
+
+export const ThreeLandmarkKindSchema = z.enum([
+  'fort-gate',
+  'mountain-fort',
+  'palace-arches',
+  'temple-gopuram',
+  'iron-tower',
+  'modern-skyline',
+]);
+export type ThreeLandmarkKind = z.infer<typeof ThreeLandmarkKindSchema>;
+
+export const ThreeTimeOfDaySchema = z.enum([
+  'daylight',
+  'golden-hour',
+  'warm-indoor',
+  'monsoon-overcast',
+  'night-neon',
+]);
+export type ThreeTimeOfDay = z.infer<typeof ThreeTimeOfDaySchema>;
+
+export const ThreeCameraShotSchema = z.enum([
+  'over-shoulder',
+  'side-profile-close',
+  'wide-establishing',
+  'hero-orbit',
+  'dolly-in',
+  'low-angle-epic',
+]);
+export type ThreeCameraShot = z.infer<typeof ThreeCameraShotSchema>;
+
+export const ThreeCharActionSchema = z.enum([
+  'walk',
+  'wave',
+  'type-at-desk',
+  'explain-gesture',
+  'point-at-landmark',
+  'look-around',
+  'celebrate',
+  'bat-swing',
+]);
+export type ThreeCharAction = z.infer<typeof ThreeCharActionSchema>;
+
+export const ThreeCharExpressionSchema = z.enum([
+  'neutral',
+  'happy',
+  'curious',
+  'surprised',
+  'awkward',
+  'focused',
+]);
+export type ThreeCharExpression = z.infer<typeof ThreeCharExpressionSchema>;
+
+export const ThreeHairStyleSchema = z.enum([
+  'short-crop',
+  'textured-side',
+  'bun',
+  'bald',
+  'cap',
+]);
+export type ThreeHairStyle = z.infer<typeof ThreeHairStyleSchema>;
+
+export const ThreeCharacterSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().optional(),
+  action: ThreeCharActionSchema.optional(),
+  expression: ThreeCharExpressionSchema.optional(),
+  shirtColor: z.string().optional(),
+  pantsColor: z.string().optional(),
+  skinTone: z.string().optional(),
+  hairStyle: ThreeHairStyleSchema.optional(),
+  hairColor: z.string().optional(),
+});
+export type ThreeCharacter = z.infer<typeof ThreeCharacterSchema>;
+
+export const ThreeStageSchema = z.object({
+  preset: ThreePresetSchema.optional(),
+  landmarkKind: ThreeLandmarkKindSchema.optional(),
+  timeOfDay: ThreeTimeOfDaySchema.optional(),
+  cameraShot: ThreeCameraShotSchema.optional(),
+  weather: z.enum(['clear', 'sunbeams', 'rain', 'snow', 'embers']).optional(),
+  skyColor: z.string().optional(),
+  accentColor: z.string().optional(),
+  propLabel: z.string().optional(),
+  captionStyle: z.enum(['viral-reel', 'cinematic-pill']).optional(),
+  characters: z.array(ThreeCharacterSchema).optional(),
+});
+export type ThreeStage = z.infer<typeof ThreeStageSchema>;
+
 export const KineSceneSchema = z.object({
   id: z.string().min(1),
   durationSec: z.number().min(1.5).max(30).default(4.5),
@@ -298,6 +398,9 @@ export const KineSceneSchema = z.object({
   voiceoverAudioUrl: z.string().optional(),
   wordTimings: z.array(WordTimingSchema).optional(),
   audioEnvelope: z.array(z.number().min(0).max(1)).optional(),
+
+  // three-3d-animation (Real WebGL Three.js 3D Animated World & Articulated 3D Characters)
+  threeStage: ThreeStageSchema.optional(),
 
   // animated-scene (Generative Motion Canvas — bespoke animated illustrations)
   motionStage: MotionStageSchema.optional(),
@@ -515,6 +618,115 @@ const VALID_SHADERS = new Set([
   'golden-anamorphic',
 ]);
 const VALID_TRANSITIONS = new Set(['whip-pan', 'zoom-punch', 'light-leak', 'crossfade']);
+const VALID_THREE_PRESETS = new Set([
+  'city-sidewalk',
+  'cozy-desk-room',
+  'heritage-fort-palace',
+  'nature-valley',
+  'science-reactor-lab',
+  'cricket-stadium',
+  'space-cosmos',
+  'studio-stage',
+]);
+const VALID_THREE_LANDMARKS = new Set([
+  'fort-gate',
+  'mountain-fort',
+  'palace-arches',
+  'temple-gopuram',
+  'iron-tower',
+  'modern-skyline',
+]);
+const VALID_THREE_TIMES = new Set([
+  'daylight',
+  'golden-hour',
+  'warm-indoor',
+  'monsoon-overcast',
+  'night-neon',
+]);
+const VALID_THREE_CAMERAS = new Set([
+  'over-shoulder',
+  'side-profile-close',
+  'wide-establishing',
+  'hero-orbit',
+  'dolly-in',
+  'low-angle-epic',
+]);
+const VALID_THREE_ACTIONS = new Set([
+  'walk',
+  'wave',
+  'type-at-desk',
+  'explain-gesture',
+  'point-at-landmark',
+  'look-around',
+  'celebrate',
+  'bat-swing',
+]);
+const VALID_THREE_EXPRESSIONS = new Set([
+  'neutral',
+  'happy',
+  'curious',
+  'surprised',
+  'awkward',
+  'focused',
+]);
+const VALID_THREE_HAIRS = new Set(['short-crop', 'textured-side', 'bun', 'bald', 'cap']);
+
+function sanitizeThreeStage(rawStage: unknown): ThreeStage | undefined {
+  if (!rawStage || typeof rawStage !== 'object') return undefined;
+  const st = rawStage as Record<string, unknown>;
+  const presetRaw = typeof st.preset === 'string' ? st.preset.toLowerCase().trim() : '';
+  const landmarkRaw = typeof st.landmarkKind === 'string' ? st.landmarkKind.toLowerCase().trim() : '';
+  const timeRaw = typeof st.timeOfDay === 'string' ? st.timeOfDay.toLowerCase().trim() : '';
+  const camRaw = typeof st.cameraShot === 'string' ? st.cameraShot.toLowerCase().trim() : '';
+  const weatherRaw = typeof st.weather === 'string' ? st.weather.toLowerCase().trim() : '';
+
+  const rawChars = Array.isArray(st.characters) ? st.characters : [];
+  const characters: ThreeCharacter[] = [];
+  for (let i = 0; i < Math.min(rawChars.length, 3); i++) {
+    const item = rawChars[i];
+    if (!item || typeof item !== 'object') continue;
+    const c = item as Record<string, unknown>;
+    const actRaw = typeof c.action === 'string' ? c.action.toLowerCase().trim() : '';
+    const expRaw = typeof c.expression === 'string' ? c.expression.toLowerCase().trim() : '';
+    const hairRaw = typeof c.hairStyle === 'string' ? c.hairStyle.toLowerCase().trim() : '';
+    characters.push({
+      id: typeof c.id === 'string' && c.id.trim() ? c.id : `char-${i + 1}`,
+      name: typeof c.name === 'string' ? c.name : undefined,
+      action: VALID_THREE_ACTIONS.has(actRaw) ? (actRaw as ThreeCharAction) : undefined,
+      expression: VALID_THREE_EXPRESSIONS.has(expRaw) ? (expRaw as ThreeCharExpression) : undefined,
+      shirtColor: typeof c.shirtColor === 'string' ? c.shirtColor : undefined,
+      pantsColor: typeof c.pantsColor === 'string' ? c.pantsColor : undefined,
+      skinTone: typeof c.skinTone === 'string' ? c.skinTone : undefined,
+      hairStyle: VALID_THREE_HAIRS.has(hairRaw) ? (hairRaw as ThreeHairStyle) : undefined,
+      hairColor: typeof c.hairColor === 'string' ? c.hairColor : undefined,
+    });
+  }
+
+  return {
+    preset: VALID_THREE_PRESETS.has(presetRaw) ? (presetRaw as ThreePreset) : undefined,
+    landmarkKind: VALID_THREE_LANDMARKS.has(landmarkRaw)
+      ? (landmarkRaw as ThreeLandmarkKind)
+      : undefined,
+    timeOfDay: VALID_THREE_TIMES.has(timeRaw) ? (timeRaw as ThreeTimeOfDay) : undefined,
+    cameraShot: VALID_THREE_CAMERAS.has(camRaw) ? (camRaw as ThreeCameraShot) : undefined,
+    weather:
+      weatherRaw === 'clear' ||
+      weatherRaw === 'sunbeams' ||
+      weatherRaw === 'rain' ||
+      weatherRaw === 'snow' ||
+      weatherRaw === 'embers'
+        ? weatherRaw
+        : undefined,
+    skyColor: typeof st.skyColor === 'string' ? st.skyColor : undefined,
+    accentColor: typeof st.accentColor === 'string' ? st.accentColor : undefined,
+    propLabel: typeof st.propLabel === 'string' ? st.propLabel : undefined,
+    captionStyle:
+      st.captionStyle === 'viral-reel' || st.captionStyle === 'cinematic-pill'
+        ? st.captionStyle
+        : undefined,
+    characters: characters.length > 0 ? characters : undefined,
+  };
+}
 
 export function normalizeStoryboard(
   raw: unknown,
@@ -556,6 +768,7 @@ export function normalizeStoryboard(
       bRollQueries: Array.isArray(scene.bRollQueries)
         ? scene.bRollQueries.filter((q): q is string => typeof q === 'string' && q.trim().length > 0).slice(0, 3)
         : undefined,
+      threeStage: sanitizeThreeStage(scene.threeStage),
       motionStage: sanitizeMotionStage(scene.motionStage),
       id: typeof scene.id === 'string' && scene.id.trim() ? scene.id : `scene-${idx + 1}`,
       durationSec,
@@ -590,7 +803,7 @@ export function normalizeStoryboard(
       fallbackOverrides?.templateId ??
       (TemplateIdSchema.safeParse(input.templateId).success
         ? (input.templateId as TemplateId)
-        : 'cinematic-explainer'),
+        : 'three-3d-animation'),
     videoFormat:
       fallbackOverrides?.videoFormat ??
       (VideoFormatSchema.safeParse(input.videoFormat).success

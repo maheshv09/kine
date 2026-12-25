@@ -12,6 +12,11 @@ import {
   type Pacing,
   type ShaderBackdrop,
   type TemplateId,
+  type ThreeCharAction,
+  type ThreeCharExpression,
+  type ThreeLandmarkKind,
+  type ThreePreset,
+  type ThreeTimeOfDay,
   type VisualModule,
 } from '@kine/shared';
 import { searchSceneImageApi } from '../lib/api';
@@ -213,6 +218,204 @@ export const StudioInspector: React.FC<StudioInspectorProps> = ({
             </div>
 
             {/* Template-Specific Live Data Editors */}
+            {storyboard.templateId === 'three-3d-animation' && (
+              <div className="space-y-3.5 border-t border-[#E6E1D8] pt-4">
+                <span className="font-mono-code block text-[10px] font-semibold uppercase tracking-wider text-[#635F59]">
+                  3D World &amp; Character Stage (Three.js WebGL)
+                </span>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="font-mono-code block text-[10px] uppercase text-[#635F59]">
+                      3D Environment
+                    </label>
+                    <select
+                      value={scene.threeStage?.preset || 'city-sidewalk'}
+                      onChange={(e) =>
+                        updateActiveScene({
+                          threeStage: {
+                            ...(scene.threeStage || {}),
+                            preset: e.target.value as ThreePreset,
+                          },
+                        })
+                      }
+                      className="mt-1 w-full rounded-xl border border-[#E6E1D8] bg-white px-2.5 py-1.5 text-xs outline-none"
+                    >
+                      <option value="city-sidewalk">3D City Street &amp; Trees</option>
+                      <option value="cozy-desk-room">3D Cozy Desk Studio</option>
+                      <option value="heritage-fort-palace">3D Fort &amp; Palace Monument</option>
+                      <option value="nature-valley">3D Mountains &amp; Seasons</option>
+                      <option value="science-reactor-lab">3D Reactor &amp; Science Lab</option>
+                      <option value="cricket-stadium">3D Cricket Stadium</option>
+                      <option value="space-cosmos">3D Space &amp; Planet</option>
+                      <option value="studio-stage">3D Keynote Stage</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="font-mono-code block text-[10px] uppercase text-[#635F59]">
+                      Lighting / Time
+                    </label>
+                    <select
+                      value={scene.threeStage?.timeOfDay || 'golden-hour'}
+                      onChange={(e) =>
+                        updateActiveScene({
+                          threeStage: {
+                            ...(scene.threeStage || {}),
+                            timeOfDay: e.target.value as ThreeTimeOfDay,
+                          },
+                        })
+                      }
+                      className="mt-1 w-full rounded-xl border border-[#E6E1D8] bg-white px-2.5 py-1.5 text-xs outline-none"
+                    >
+                      <option value="daylight">Crisp Daylight</option>
+                      <option value="golden-hour">Warm Golden Hour</option>
+                      <option value="warm-indoor">Cozy Clay Indoor</option>
+                      <option value="monsoon-overcast">Monsoon Sky</option>
+                      <option value="night-neon">Starlight Night</option>
+                    </select>
+                  </div>
+                </div>
+
+                {(scene.threeStage?.preset === 'heritage-fort-palace' ||
+                  Boolean(scene.threeStage?.landmarkKind)) && (
+                  <div>
+                    <label className="font-mono-code block text-[10px] uppercase text-[#635F59]">
+                      3D Monument Architecture
+                    </label>
+                    <select
+                      value={scene.threeStage?.landmarkKind || 'fort-gate'}
+                      onChange={(e) =>
+                        updateActiveScene({
+                          threeStage: {
+                            ...(scene.threeStage || {}),
+                            preset: 'heritage-fort-palace',
+                            landmarkKind: e.target.value as ThreeLandmarkKind,
+                          },
+                        })
+                      }
+                      className="mt-1 w-full rounded-xl border border-[#E6E1D8] bg-white px-2.5 py-1.5 text-xs outline-none"
+                    >
+                      <option value="fort-gate">Maratha Fort Bastions &amp; Gate</option>
+                      <option value="mountain-fort">Cliff-Top Hill Fort &amp; Peaks</option>
+                      <option value="palace-arches">Royal Palace Arches &amp; Domes</option>
+                      <option value="temple-gopuram">Carved Temple Spire</option>
+                      <option value="iron-tower">Iron Lattice Monument Tower</option>
+                    </select>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="font-mono-code block text-[10px] uppercase text-[#635F59]">
+                      Character Action
+                    </label>
+                    <select
+                      value={scene.threeStage?.characters?.[0]?.action || 'wave'}
+                      onChange={(e) => {
+                        const existing = scene.threeStage?.characters || [{ id: 'c1' }];
+                        const updated = existing.map((ch, idx) =>
+                          idx === 0 ? { ...ch, action: e.target.value as ThreeCharAction } : ch
+                        );
+                        updateActiveScene({
+                          threeStage: {
+                            ...(scene.threeStage || {}),
+                            characters: updated,
+                          },
+                        });
+                      }}
+                      className="mt-1 w-full rounded-xl border border-[#E6E1D8] bg-white px-2.5 py-1.5 text-xs outline-none"
+                    >
+                      <option value="wave">Wave Hand (@animate.cloud)</option>
+                      <option value="walk">Walk Forward</option>
+                      <option value="type-at-desk">Type at Desk (@eliotroom)</option>
+                      <option value="point-at-landmark">Point at Landmark</option>
+                      <option value="explain-gesture">Talk &amp; Gesture</option>
+                      <option value="look-around">Look Around</option>
+                      <option value="celebrate">Celebrate</option>
+                      <option value="bat-swing">Cricket Bat Swing</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="font-mono-code block text-[10px] uppercase text-[#635F59]">
+                      Facial Expression
+                    </label>
+                    <select
+                      value={scene.threeStage?.characters?.[0]?.expression || 'happy'}
+                      onChange={(e) => {
+                        const existing = scene.threeStage?.characters || [{ id: 'c1' }];
+                        const updated = existing.map((ch, idx) =>
+                          idx === 0
+                            ? { ...ch, expression: e.target.value as ThreeCharExpression }
+                            : ch
+                        );
+                        updateActiveScene({
+                          threeStage: {
+                            ...(scene.threeStage || {}),
+                            characters: updated,
+                          },
+                        });
+                      }}
+                      className="mt-1 w-full rounded-xl border border-[#E6E1D8] bg-white px-2.5 py-1.5 text-xs outline-none"
+                    >
+                      <option value="happy">Happy</option>
+                      <option value="awkward">Awkward / Shy</option>
+                      <option value="curious">Curious</option>
+                      <option value="focused">Focused</option>
+                      <option value="surprised">Surprised</option>
+                      <option value="neutral">Neutral</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="font-mono-code block text-[10px] uppercase text-[#635F59]">
+                      Character Outfit
+                    </label>
+                    <input
+                      type="color"
+                      value={scene.threeStage?.characters?.[0]?.shirtColor || '#F5F5F4'}
+                      onChange={(e) => {
+                        const existing = scene.threeStage?.characters || [{ id: 'c1' }];
+                        const updated = existing.map((ch, idx) =>
+                          idx === 0 ? { ...ch, shirtColor: e.target.value } : ch
+                        );
+                        updateActiveScene({
+                          threeStage: {
+                            ...(scene.threeStage || {}),
+                            characters: updated,
+                          },
+                        });
+                      }}
+                      className="mt-1 h-8 w-full cursor-pointer rounded-xl border border-[#E6E1D8] bg-white p-1"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="font-mono-code block text-[10px] uppercase text-[#635F59]">
+                      Caption Highlight
+                    </label>
+                    <input
+                      type="color"
+                      value={scene.threeStage?.accentColor || scene.moodColor || '#6D5EF6'}
+                      onChange={(e) =>
+                        updateActiveScene({
+                          moodColor: e.target.value,
+                          threeStage: {
+                            ...(scene.threeStage || {}),
+                            accentColor: e.target.value,
+                          },
+                        })
+                      }
+                      className="mt-1 h-8 w-full cursor-pointer rounded-xl border border-[#E6E1D8] bg-white p-1"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+
             {storyboard.templateId === 'cinematic-explainer' && (
               <div className="space-y-3.5 border-t border-[#E6E1D8] pt-4">
                 <span className="font-mono-code block text-[10px] font-semibold uppercase tracking-wider text-[#635F59]">
@@ -257,51 +460,48 @@ export const StudioInspector: React.FC<StudioInspectorProps> = ({
                   )}
                 </div>
 
-                {/* 3D Physics Engine + GPU WebGL Shader */}
+                {/* Camera Motion + Natural Weather Atmosphere */}
                 <div className="grid grid-cols-2 gap-2">
                   <div>
                     <label className="font-mono-code block text-[10px] uppercase text-[#635F59]">
-                      3D Physics Engine
+                      Cinema Camera
                     </label>
                     <select
-                      value={scene.visualModule || 'neural-3d'}
+                      value={scene.cameraMotion || 'zoom-in'}
                       onChange={(e) =>
                         updateActiveScene({
-                          visualModule: e.target.value as VisualModule,
+                          cameraMotion: e.target.value as CameraMotion,
                         })
                       }
                       className="mt-1 w-full rounded-xl border border-[#E6E1D8] bg-white px-2.5 py-1.5 text-xs outline-none"
                     >
-                      <option value="globe-3d">3D Earth &amp; Arcs</option>
-                      <option value="neural-3d">3D Neural Constellation</option>
-                      <option value="fluid-monsoon-cfd">Atmospheric CFD Flow</option>
-                      <option value="atomic-reactor-3d">3D Quantum / Fission Torus</option>
-                      <option value="aerodynamic-cfd">Wind-Tunnel Mach CFD</option>
-                      <option value="cosmos-accretion-3d">3D Black Hole Accretion</option>
-                      <option value="stadium-hawkeye-3d">3D Stadium &amp; Hawk-Eye</option>
-                      <option value="financial-wave-3d">3D Horizon Spline Waves</option>
+                      <option value="zoom-in">Slow Push-In</option>
+                      <option value="zoom-out">Reveal Pull-Back</option>
+                      <option value="pan-right">Pan Right</option>
+                      <option value="pan-left">Pan Left</option>
+                      <option value="drift-up">Aerial Rise</option>
                     </select>
                   </div>
 
                   <div>
                     <label className="font-mono-code block text-[10px] uppercase text-[#635F59]">
-                      GPU WebGL Shader
+                      Weather Atmosphere
                     </label>
                     <select
-                      value={scene.shaderBackdrop || 'aurora-silk'}
+                      value={scene.atmosphere || 'none'}
                       onChange={(e) =>
                         updateActiveScene({
-                          shaderBackdrop: e.target.value as ShaderBackdrop,
+                          atmosphere: e.target.value as AtmosphereVfx,
                         })
                       }
                       className="mt-1 w-full rounded-xl border border-[#E6E1D8] bg-white px-2.5 py-1.5 text-xs outline-none"
                     >
-                      <option value="aurora-silk">Aurora Silk</option>
-                      <option value="prism-studio">Prism Studio</option>
-                      <option value="nebula-cosmos">Nebula Cosmos</option>
-                      <option value="plasma-core">Plasma Core</option>
-                      <option value="monsoon-fluid">Monsoon Caustics</option>
-                      <option value="golden-anamorphic">Golden Anamorphic</option>
+                      <option value="none">Clean Documentary</option>
+                      <option value="sunbeams">Golden Sunbeams</option>
+                      <option value="rain">Monsoon Rain</option>
+                      <option value="snow">Winter Snow</option>
+                      <option value="embers">Warm Embers</option>
+                      <option value="bokeh">Cinema Bokeh</option>
                     </select>
                   </div>
                 </div>
