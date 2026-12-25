@@ -42,7 +42,7 @@ export const LandingPage: React.FC = () => {
 
   const [prompt, setPrompt] = useState('');
   const [videoFormat, setVideoFormat] = useState<VideoFormat>('reel');
-  const [visualStyle, setVisualStyle] = useState<'3d' | 'documentary' | 'auto'>('3d');
+  const [visualStyle, setVisualStyle] = useState<'genai-3d' | 'char-3d' | 'auto'>('genai-3d');
   const [generating, setGenerating] = useState(false);
   const [genError, setGenError] = useState<string | null>(null);
   const [previewBoard, setPreviewBoard] = useState<KineStoryboard>(() =>
@@ -88,10 +88,10 @@ export const LandingPage: React.FC = () => {
     setGenError(null);
     try {
       const templateOverride: TemplateId | undefined =
-        visualStyle === '3d'
-          ? 'three-3d-animation'
-          : visualStyle === 'documentary'
-            ? 'cinematic-explainer'
+        visualStyle === 'genai-3d'
+          ? 'cinematic-explainer'
+          : visualStyle === 'char-3d'
+            ? 'three-3d-animation'
             : undefined;
       const res = await generateStoryboardApi({
         prompt: cleaned,
@@ -209,25 +209,25 @@ export const LandingPage: React.FC = () => {
               <div className="inline-flex rounded-full border border-[#E2DFF5] bg-white p-1 shadow-xs">
                 <button
                   type="button"
-                  onClick={() => setVisualStyle('3d')}
+                  onClick={() => setVisualStyle('genai-3d')}
                   className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition-all ${
-                    visualStyle === '3d'
+                    visualStyle === 'genai-3d'
                       ? 'bg-[#6D5EF6] text-white'
                       : 'text-[#635F59] hover:text-[#111113]'
                   }`}
                 >
-                  3D Animated World
+                  GenAI 3D Cinema
                 </button>
                 <button
                   type="button"
-                  onClick={() => setVisualStyle('documentary')}
+                  onClick={() => setVisualStyle('char-3d')}
                   className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition-all ${
-                    visualStyle === 'documentary'
+                    visualStyle === 'char-3d'
                       ? 'bg-[#111113] text-[#FAF8F4]'
                       : 'text-[#635F59] hover:text-[#111113]'
                   }`}
                 >
-                  Real HD Documentary
+                  3D Character Skit
                 </button>
                 <button
                   type="button"

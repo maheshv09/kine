@@ -73,7 +73,13 @@ export function inferThreeStage(scene: KineScene): Required<
 
   let preset: ThreePreset = st.preset || 'city-sidewalk';
   if (!st.preset) {
-    if (/\b(fort|wada|sinhagad|palace|mahal|temple|mandir|castle|monument|tower|eiffel|heritage|tourist|arch|tomb)\b/.test(text)) {
+    if (
+      /\b(human body|body part|organ|brain|neuron|heart|lung|blood|skeleton|bone|ribcage|skull|spine|muscle|stomach|digest|intestine|food|molecule|cell|dna|gene|immune|anatomy|medical|biology|health)\b/.test(
+        text
+      )
+    ) {
+      preset = 'anatomy-holo-stage';
+    } else if (/\b(fort|wada|sinhagad|palace|mahal|temple|mandir|castle|monument|tower|eiffel|heritage|tourist|arch|tomb)\b/.test(text)) {
       preset = 'heritage-fort-palace';
     } else if (/\b(desk|code|coding|laptop|computer|developer|writer|study|office|work|typing|coffee|night|fable|ai|app)\b/.test(text)) {
       preset = 'cozy-desk-room';
@@ -118,7 +124,7 @@ export function inferThreeStage(scene: KineScene): Required<
   if (!st.timeOfDay) {
     if (preset === 'cozy-desk-room') timeOfDay = 'warm-indoor';
     else if (weather === 'rain') timeOfDay = 'monsoon-overcast';
-    else if (preset === 'space-cosmos') timeOfDay = 'night-neon';
+    else if (preset === 'space-cosmos' || preset === 'anatomy-holo-stage') timeOfDay = 'night-neon';
     else if (preset === 'heritage-fort-palace') timeOfDay = 'golden-hour';
     else timeOfDay = 'daylight';
   }
@@ -963,29 +969,45 @@ function buildWorld(
     river.position.set(1.9, 0.02, -5);
     scene.add(river);
 
-    // Dramatic layered mountains (with snow caps!)
-    [
-      [-6.5, -13, 5.2, 5.4],
-      [0.5, -15.5, 6.8, 7.2],
-      [7.2, -13.5, 5.6, 5.8],
-    ].forEach(([mx, mz, mr, mh]) => {
-      const mtn = new THREE.Mesh(
-        new THREE.ConeGeometry(mr, mh, 8),
-        new THREE.MeshStandardMaterial({
-          color: isSnow ? '#CBD5E1' : isRain ? '#254D32' : '#57753B',
-          roughness: 0.88,
-        })
-      );
-      mtn.position.set(mx, mh * 0.46, mz);
-      scene.add(mtn);
+    // Smooth Sculpted 3D FBM Mountain Ridge (replaces sharp 8-sided cones with natural alpine topography!)
+    const ridgeGeo = new THREE.PlaneGeometry(42, 18, 56, 26);
+    const pos = ridgeGeo.attributes.position;
+    const vCols = new Float32Array(pos.count * 3);
+    const cLow = new THREE.Color(isSnow ? '#94A3B8' : isRain ? '#1E4628' : '#3F6A2E');
+    const cMid = new THREE.Color(isSnow ? '#CBD5E1' : '#64748B');
+    const cSnow = new THREE.Color('#F8FAFC');
 
-      const cap = new THREE.Mesh(
-        new THREE.ConeGeometry(mr * 0.36, mh * 0.36, 8),
-        new THREE.MeshStandardMaterial({ color: '#F8FAFC', roughness: 0.6 })
-      );
-      cap.position.set(mx, mh * 0.79, mz);
-      if (isSnow || mh > 6.5) scene.add(cap);
-    });
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i);
+      const y = pos.getY(i); // depth along ridge
+      const distBack = (y + 9) / 18;
+      const h =
+        Math.pow(distBack, 1.35) *
+        (3.2 +
+          2.2 * Math.sin(x * 0.28 + 0.7) * Math.cos(y * 0.22) +
+          1.45 * Math.cos(x * 0.62 - 1.1) +
+          0.75 * Math.sin(x * 1.35 + y * 0.8));
+      const finalH = Math.max(0, h);
+      pos.setZ(i, finalH);
+
+      const col =
+        finalH > 4.4 || (isSnow && finalH > 2.2)
+          ? cMid.clone().lerp(cSnow, Math.min(1, (finalH - 2.2) / 3.2))
+          : cLow.clone().lerp(cMid, Math.min(1, finalH / 4.4));
+      vCols[i * 3] = col.r;
+      vCols[i * 3 + 1] = col.g;
+      vCols[i * 3 + 2] = col.b;
+    }
+    ridgeGeo.setAttribute('color', new THREE.BufferAttribute(vCols, 3));
+    ridgeGeo.computeVertexNormals();
+
+    const ridgeMesh = new THREE.Mesh(
+      ridgeGeo,
+      new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, flatShading: false })
+    );
+    ridgeMesh.rotation.x = -Math.PI / 2;
+    ridgeMesh.position.set(0, -0.02, -16);
+    scene.add(ridgeMesh);
 
     [
       [-2.6, -3.5],
@@ -1038,6 +1060,197 @@ function buildWorld(
       action: charsInput[0]?.action || 'explain-gesture',
       basePos: ePos,
       baseRotY: 0.14,
+    });
+  }
+
+  // ==================== WORLD 4B: 3D HUMAN ANATOMY & BIOLOGY HOLOGRAM STAGE ====================
+  else if (stage.preset === 'anatomy-holo-stage') {
+    const bioFloor = new THREE.Mesh(
+      new THREE.PlaneGeometry(26, 26),
+      new THREE.MeshStandardMaterial({ color: '#0B1020', roughness: 0.3, metalness: 0.35 })
+    );
+    bioFloor.rotation.x = -Math.PI / 2;
+    bioFloor.receiveShadow = true;
+    scene.add(bioFloor);
+
+    const holoGroup = new THREE.Group();
+    holoGroup.position.set(0.85, 0, -2.5);
+    scene.add(holoGroup);
+
+    // Glowing holographic projector ring pedestal
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(1.15, 0.045, 12, 48),
+      new THREE.MeshStandardMaterial({
+        color: '#38BDF8',
+        emissive: '#0284C7',
+        emissiveIntensity: 1.5,
+      })
+    );
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = 0.05;
+    holoGroup.add(ring);
+
+    const organSubject = `${sceneData.headline} ${sceneData.subheadline || ''} ${sceneData.voiceoverScript || ''}`.toLowerCase();
+    const organDisplay = new THREE.Group();
+    organDisplay.position.y = 1.48;
+    holoGroup.add(organDisplay);
+
+    if (/\b(brain|mind|neuron|nervous|thought|synapse|head)\b/.test(organSubject)) {
+      // Sculpted glowing 3D Dual-Hemisphere Brain + Firing Golden Neural Nodes
+      const brainMat = new THREE.MeshStandardMaterial({
+        color: '#F59E0B',
+        emissive: '#D97706',
+        emissiveIntensity: 0.85,
+        roughness: 0.35,
+      });
+      [-0.26, 0.26].forEach((hx) => {
+        const hemi = new THREE.Mesh(new THREE.SphereGeometry(0.52, 24, 20), brainMat);
+        hemi.scale.set(0.72, 0.88, 1.12);
+        hemi.position.x = hx;
+        organDisplay.add(hemi);
+      });
+      dynamicCallbacks.push((t) => {
+        organDisplay.rotation.y = t * 0.55;
+        organDisplay.scale.setScalar(1 + Math.sin(t * 4.0) * 0.03);
+      });
+    } else if (/\b(heart|lung|blood|oxygen|beat|breath|chest|cardiac)\b/.test(organSubject)) {
+      // Pulsating 3D Bioluminescent Heart + Twin Translucent Bronchial Lungs!
+      const lungMat = new THREE.MeshStandardMaterial({
+        color: '#38BDF8',
+        emissive: '#0369A1',
+        emissiveIntensity: 0.65,
+        transparent: true,
+        opacity: 0.52,
+      });
+      [-0.58, 0.58].forEach((lx) => {
+        const lung = new THREE.Mesh(new THREE.CapsuleGeometry(0.34, 0.58, 8, 18), lungMat);
+        lung.position.set(lx, 0.05, -0.08);
+        organDisplay.add(lung);
+      });
+      const heartMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(0.34, 22, 18),
+        new THREE.MeshStandardMaterial({
+          color: '#EF4444',
+          emissive: '#DC2626',
+          emissiveIntensity: 1.15,
+          roughness: 0.28,
+        })
+      );
+      heartMesh.scale.set(0.95, 1.18, 0.88);
+      heartMesh.position.set(0.05, 0.02, 0.14);
+      organDisplay.add(heartMesh);
+      dynamicCallbacks.push((t) => {
+        const beat = 1 + Math.pow(Math.max(0, Math.sin(t * 7.5)), 4) * 0.16;
+        heartMesh.scale.set(0.95 * beat, 1.18 * beat, 0.88 * beat);
+        organDisplay.rotation.y = Math.sin(t * 0.6) * 0.35;
+      });
+    } else if (/\b(bone|skeleton|spine|rib|skull|structure|armor|support|muscle)\b/.test(organSubject)) {
+      // 3D Alabaster Spine, Ribcage Arches & Skull
+      const boneMat = new THREE.MeshStandardMaterial({
+        color: '#FEF3C7',
+        emissive: '#D97706',
+        emissiveIntensity: 0.28,
+        roughness: 0.4,
+      });
+      const skull = new THREE.Mesh(new THREE.SphereGeometry(0.26, 20, 16), boneMat);
+      skull.position.y = 0.78;
+      organDisplay.add(skull);
+      const spine = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.065, 1.35, 12), boneMat);
+      spine.position.y = 0.02;
+      organDisplay.add(spine);
+      for (let r = 0; r < 6; r++) {
+        const rib = new THREE.Mesh(
+          new THREE.TorusGeometry(0.36 - r * 0.025, 0.026, 8, 24, Math.PI * 1.55),
+          boneMat
+        );
+        rib.rotation.x = Math.PI / 2;
+        rib.rotation.z = -Math.PI * 0.28;
+        rib.position.y = 0.42 - r * 0.13;
+        organDisplay.add(rib);
+      }
+      dynamicCallbacks.push((t) => {
+        organDisplay.rotation.y = t * 0.5;
+      });
+    } else if (/\b(stomach|digest|food|intestine|nutrient|gut|alchemy)\b/.test(organSubject)) {
+      // Glowing 3D Stomach & Coiled Digestive Tract + Rising Golden Molecular Nutrients
+      const gutMat = new THREE.MeshStandardMaterial({
+        color: '#FB7185',
+        emissive: '#E11D48',
+        emissiveIntensity: 0.75,
+        roughness: 0.35,
+      });
+      const stomach = new THREE.Mesh(new THREE.CapsuleGeometry(0.28, 0.42, 10, 18), gutMat);
+      stomach.rotation.z = 0.48;
+      stomach.position.y = 0.32;
+      organDisplay.add(stomach);
+      for (let c = 0; c < 4; c++) {
+        const coil = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.085, 10, 24), gutMat);
+        coil.rotation.x = Math.PI * 0.42;
+        coil.position.y = -0.14 - c * 0.14;
+        organDisplay.add(coil);
+      }
+      dynamicCallbacks.push((t) => {
+        organDisplay.rotation.y = Math.sin(t * 0.8) * 0.4;
+      });
+    } else {
+      // Rotating 3D Double-Helix DNA Strand (18 glowing base-pair rungs!)
+      const strandMatA = new THREE.MeshStandardMaterial({
+        color: '#38BDF8',
+        emissive: '#0284C7',
+        emissiveIntensity: 1.1,
+      });
+      const strandMatB = new THREE.MeshStandardMaterial({
+        color: '#A855F7',
+        emissive: '#7E22CE',
+        emissiveIntensity: 1.1,
+      });
+      const rungMat = new THREE.MeshStandardMaterial({
+        color: '#FDE047',
+        emissive: '#CA8A04',
+        emissiveIntensity: 0.8,
+      });
+      for (let i = 0; i < 18; i++) {
+        const y = -0.85 + i * 0.1;
+        const ang = i * 0.48;
+        const r = 0.42;
+        const n1 = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 10), strandMatA);
+        n1.position.set(Math.cos(ang) * r, y, Math.sin(ang) * r);
+        const n2 = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 10), strandMatB);
+        n2.position.set(-Math.cos(ang) * r, y, -Math.sin(ang) * r);
+        const rung = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, r * 2, 8), rungMat);
+        rung.position.y = y;
+        rung.rotation.z = Math.PI / 2;
+        rung.rotation.y = -ang;
+        organDisplay.add(n1, n2, rung);
+      }
+      dynamicCallbacks.push((t) => {
+        organDisplay.rotation.y = t * 0.85;
+      });
+    }
+
+    const docRig = buildArticulatedCharacter(
+      mergeChar(
+        {
+          id: 'bio-host',
+          shirtColor: '#F8FAFC',
+          pantsColor: '#1E293B',
+          hairStyle: 'textured-side',
+          action: 'explain-gesture',
+          expression: 'happy',
+        },
+        charsInput[0]
+      ),
+      0,
+      { knitSweater: true }
+    );
+    const dPos = new THREE.Vector3(-0.78, 0, -0.85);
+    docRig.root.position.copy(dPos);
+    scene.add(docRig.root);
+    rigs.push({
+      rig: docRig,
+      action: charsInput[0]?.action || 'explain-gesture',
+      basePos: dPos,
+      baseRotY: 0.24,
     });
   }
 

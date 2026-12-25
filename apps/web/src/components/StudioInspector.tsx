@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Layers, Loader2, Mic, Palette, Plus, Search, Trash2 } from 'lucide-react';
+import { Layers, Loader2, Mic, Palette, Plus, Search, Sparkles, Trash2 } from 'lucide-react';
 import {
   TEMPLATE_LIST,
   THEME_LIST,
@@ -20,6 +20,7 @@ import {
   type VisualModule,
 } from '@kine/shared';
 import { searchSceneImageApi } from '../lib/api';
+import { buildPixar3DPrompt, generateClient3DSceneImage } from '../lib/client-genai';
 import { VoiceoverPanel } from './VoiceoverPanel';
 
 interface StudioInspectorProps {
@@ -46,8 +47,42 @@ export const StudioInspector: React.FC<StudioInspectorProps> = ({
   const [tab, setTab] = useState<InspectorTab>('scene');
   const [imageQueryInput, setImageQueryInput] = useState('');
   const [searchingImg, setSearchingImg] = useState(false);
+  const [generating3D, setGenerating3D] = useState(false);
   const [imgSearchErr, setImgSearchErr] = useState<string | null>(null);
   const scene = storyboard.scenes[activeSceneIndex] || storyboard.scenes[0];
+
+  const handleGenerate3DAiVisual = async () => {
+    if (!scene) return;
+    setGenerating3D(true);
+    setImgSearchErr(null);
+    try {
+      const customPrompt = imageQueryInput.trim()
+        ? `${imageQueryInput.trim()}, stylized 3D Pixar and Kurzgesagt cinema animation render, dramatic volumetric studio lighting, octane 3D render, no text`
+        : buildPixar3DPrompt(scene, storyboard.title);
+      const blobUrl = await generateClient3DSceneImage(
+        customPrompt,
+        storyboard.aspectRatio,
+        activeSceneIndex
+      );
+      if (!blobUrl) {
+        throw new Error('Free 3D render cluster busy—try again in a moment');
+      }
+      const existingShots = (scene.bRollShots || []).filter((s) => Boolean(s.imageUrl || s.videoUrl));
+      updateActiveScene({
+        imageUrl: blobUrl,
+        imageFit: 'cover',
+        imageAttribution: 'FLUX.1 3D Cinema',
+        bRollShots: [
+          { imageUrl: blobUrl, imageFit: 'cover', attribution: 'FLUX.1 3D Cinema' },
+          ...existingShots.slice(0, 1),
+        ],
+      });
+    } catch (err) {
+      setImgSearchErr(err instanceof Error ? err.message : '3D render failed');
+    } finally {
+      setGenerating3D(false);
+    }
+  };
 
   const handleSwapSceneImage = async () => {
     const q = imageQueryInput.trim() || scene?.visualQuery || scene?.headline || '';
@@ -244,6 +279,7 @@ export const StudioInspector: React.FC<StudioInspectorProps> = ({
                       <option value="city-sidewalk">3D City Street &amp; Trees</option>
                       <option value="cozy-desk-room">3D Cozy Desk Studio</option>
                       <option value="heritage-fort-palace">3D Fort &amp; Palace Monument</option>
+                      <option value="anatomy-holo-stage">3D Human Body &amp; DNA Hologram</option>
                       <option value="nature-valley">3D Mountains &amp; Seasons</option>
                       <option value="science-reactor-lab">3D Reactor &amp; Science Lab</option>
                       <option value="cricket-stadium">3D Cricket Stadium</option>
@@ -422,11 +458,26 @@ export const StudioInspector: React.FC<StudioInspectorProps> = ({
                   Cinematic Visual & Motion VFX
                 </span>
 
-                {/* Swap Scene Photo via Live Search */}
+                {/* Swap Scene Photo or Generate Bespoke FLUX 3D Render */}
                 <div>
-                  <label className="font-mono-code block text-[10px] uppercase text-[#635F59]">
-                    Swap Scene Visual (Search HD Photo)
-                  </label>
+                  <div className="mb-1.5 flex items-center justify-between">
+                    <label className="font-mono-code block text-[10px] uppercase text-[#635F59]">
+                      GenAI 3D Render / HD Photo
+                    </label>
+                    <button
+                      type="button"
+                      disabled={generating3D}
+                      onClick={handleGenerate3DAiVisual}
+                      className="inline-flex items-center gap-1 rounded-full bg-[#6D5EF6] px-2.5 py-1 text-[11px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+                    >
+                      {generating3D ? (
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                      ) : (
+                        <Sparkles className="h-3 w-3" />
+                      )}
+                      {generating3D ? 'Rendering 3D…' : 'New 3D AI Render'}
+                    </button>
+                  </div>
                   <div className="mt-1 flex gap-1.5">
                     <input
                       type="text"

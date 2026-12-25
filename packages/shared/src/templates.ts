@@ -10,23 +10,23 @@ export interface TemplateDefinition {
 }
 
 export const TEMPLATE_DEFINITIONS: Record<TemplateId, TemplateDefinition> = {
-  'three-3d-animation': {
-    id: 'three-3d-animation',
-    name: '3D Animated World & Characters',
-    styleReference: 'Pixar Clay / @animate.cloud 3D Cinema',
-    description:
-      'Real WebGL Three.js 3D worlds, architectural landmarks, warm sunlight & contact shadows, articulated 3D characters that walk, wave, type & gesture, dynamic 3D camera cuts, and synced neural voiceover.',
-    bestFor: 'Stories, skits, explainers, travel landmarks, science & viral Reels',
-    defaultAspectRatio: '9:16',
-  },
   'cinematic-explainer': {
     id: 'cinematic-explainer',
-    name: 'Real HD Documentary Cinema',
-    styleReference: 'Netflix / National Geographic B-Roll + AI Voice',
+    name: 'GenAI 3D Cinema & Documentary',
+    styleReference: 'FLUX Pixar-3D Renders + 3D Depth Parallax + AI Voice',
     description:
-      'Full-bleed verified HD landmark & subject photography/video with 60fps cinema camera motion, subtle atmospheric lighting, synced subtitles, and neural voiceover.',
-    bestFor: 'Real-world travel guides, biographies, nature, sports & history',
+      'Bespoke AI-generated 3D Pixar/Octane renders & verified HD visuals animated at 60fps with 3D spatial depth parallax, sweeping volumetric light, dynamic multi-shot cuts, and neural voiceover.',
+    bestFor: 'Any topic—human body, science, history, travel, nature, biographies & explainers',
     defaultAspectRatio: '16:9',
+  },
+  'three-3d-animation': {
+    id: 'three-3d-animation',
+    name: '3D Character World (Three.js)',
+    styleReference: '@animate.cloud / Live WebGL 3D Skit Stage',
+    description:
+      'Real-time WebGL Three.js 3D worlds, landmarks & hologram stages with articulated 3D human characters, dynamic 3D camera cuts, and synced neural voiceover.',
+    bestFor: 'Relatable street skits, desk stories, 3D hologram presenters & Reels',
+    defaultAspectRatio: '9:16',
   },
   'animated-scene': {
     id: 'animated-scene',

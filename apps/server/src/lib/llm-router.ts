@@ -41,68 +41,49 @@ Return ONLY raw JSON (no markdown fences, no commentary) matching this exact str
 }
 
 TEMPLATE SELECTION RULES (if user did not lock templateId):
-- DEFAULT TO "three-3d-animation" FOR ALMOST ALL PROMPTS! It renders a real 60fps WebGL Three.js 3D animated world with sunlit shadows, 3D architecture/landmarks/labs/nature, articulated 3D human characters that walk, wave, type at desks, point at landmarks, swing cricket bats, and gesture in sync with neural voiceover, plus dynamic multi-angle 3D cinema camera cuts!
-- Use "cinematic-explainer" ONLY when the user explicitly asks for real photographs / real documentary photo footage.
+- DEFAULT TO "cinematic-explainer" FOR ALMOST ALL EDUCATIONAL, SCIENCE, ANATOMY, BIOLOGY, NATURE, TRAVEL, HISTORY, SPORTS, CULTURE & EXPLAINER PROMPTS! Every scene in "cinematic-explainer" renders bespoke FLUX.1-schnell 3D Pixar/Octane cinema visuals + verified HD imagery with 60fps 3D spatial depth-parallax, sweeping volumetric light, dynamic multi-shot cuts, and synced neural voiceover!
+- Use "three-3d-animation" ONLY when the prompt is an everyday character skit / social street story / person coding at a desk (e.g. "If someone waves at you on the sidewalk...", "A developer coding at 2 AM").
 - Use "versus-battle" ONLY for explicit "X vs Y" benchmark comparisons (e.g. "React vs Vue").
 - Use "kinetic-data-chart" ONLY when the user explicitly asks for bar/line financial charts.
 - Use "system-explainer" ONLY for software microservice topology diagrams (e.g. "Kafka architecture").
 - Use "product-launch" ONLY for SaaS landing UI mockups.
 
 EACH SCENE MUST INCLUDE:
-- "id": "s1", "s2", "s3", "s4"
+- "id": "s1", "s2", "s3", "s4"...
 - "durationSec": number between 4.8 and 6.5
-- "badge": short uppercase chapter eyebrow (e.g. "01 · SHANIWAR WADA", "02 · SINHAGAD PEAKS", "03 · AGA KHAN PALACE")
-- "headline": sharp cinematic headline (3–7 words max)
-- "subheadline": crisp 1-sentence insight (max 110 chars)
-- "voiceoverScript": PURE spoken story/narration sentences ONLY (12–18 words max). NEVER include stage directions, NEVER write "Narrator:" or "Read aloud:", NEVER wrap in quotes—write ONLY the exact words to be spoken aloud!
-- "accentMetric": optional short stat or year (e.g. "1732 AD", "1,312 m", "1892 AD", "320°C")
-- "accentMetricLabel": short uppercase label (e.g. "BUILT", "ELEVATION", "HERITAGE")
-- "visualQuery": concrete 3–4 word specific landmark/subject query INCLUDING full monument noun & city/country so real-photo mode is also 100% accurate (e.g. "Shaniwar Wada Fort Pune", "Sinhagad Fort Pune", "Aga Khan Palace Pune" — NEVER truncate "Aga Khan Palace" to "Aga Khan"!)
-- "bRollQueries": 1–2 additional full specific queries for alternate real-photo angles (e.g. ["Aga Khan Palace garden Pune"])
+- "badge": short concrete uppercase chapter eyebrow naming the ACTUAL subject of that scene (e.g. "01 · THE BRAIN", "02 · HEART & LUNGS", "03 · SKELETAL FRAME", "04 · DIGESTIVE SYSTEM" — NEVER vague poetic labels like "THE ALCHEMY"!)
+- "headline": sharp, concrete cinematic headline naming the real subject (3–7 words max)
+- "subheadline": crisp 1-sentence factual insight (max 110 chars)
+- "voiceoverScript": PURE spoken story/narration sentences ONLY (12–18 words max). NEVER include stage directions, NEVER write "Narrator:" or "Read aloud:", NEVER wrap in quotes!
+- "accentMetric": bold concrete stat or year (e.g. "86B Neurons", "100,000 Beats/Day", "206 Bones", "1732 AD")
+- "accentMetricLabel": short uppercase label (e.g. "NEURAL NETWORK", "CARDIAC OUTPUT", "SKELETON")
+- "visualPrompt": CRITICAL! Write a richly detailed, concrete 1-sentence 3D Pixar / Unreal Engine 5 / Kurzgesagt cinema render prompt depicting the EXACT unique subject of THIS scene so every scene generates a distinct, jaw-dropping 3D visual (e.g. "Stylized 3D Pixar and Kurzgesagt anatomical cinema render of a glowing human heart and branching lungs inside a translucent glass torso, dramatic bioluminescent rim lighting, octane 3D render, ultra sharp, no text, no watermark"). NEVER repeat the same subject across scenes!
+- "visualQuery": concrete 3–4 word literal encyclopedic search query for the EXACT subject of THIS scene (e.g. "Human brain anatomy", "Human heart and lungs", "Human skeleton bones", "Human digestive system stomach", "Shaniwar Wada Fort Pune", "Aga Khan Palace Pune"). Every scene MUST have a DIFFERENT visualQuery!
+- "bRollQueries": 1–2 distinct secondary 3–4 word visual queries showing a second angle/detail of THIS scene's subject (e.g. ["Neuron synapse illustration"], ["Red blood cells artery"]).
 
 TEMPLATE-SPECIFIC VISUAL DATA (REQUIRED IN EVERY SCENE):
 
-0A. If templateId === "three-3d-animation" (DEFAULT FLAGSHIP 3D WEBGL WORLD & ARTICULATED 3D CHARACTERS):
-   Include "threeStage" in EVERY scene:
-   {
-     "preset": "city-sidewalk" | "cozy-desk-room" | "heritage-fort-palace" | "nature-valley" | "science-reactor-lab" | "cricket-stadium" | "space-cosmos" | "studio-stage",
-     "landmarkKind": "fort-gate" | "mountain-fort" | "palace-arches" | "temple-gopuram" | "iron-tower" | "modern-skyline" (set when preset === "heritage-fort-palace": use "fort-gate" for Shaniwar Wada / forts, "mountain-fort" for Sinhagad / cliff forts, "palace-arches" for Aga Khan Palace / Taj / palaces, "temple-gopuram" for temples, "iron-tower" for Eiffel / towers!),
-     "timeOfDay": "daylight" | "golden-hour" | "warm-indoor" | "monsoon-overcast" | "night-neon",
-     "cameraShot": "over-shoulder" | "side-profile-close" | "wide-establishing" | "hero-orbit" | "dolly-in" | "low-angle-epic",
-     "weather": "clear" | "sunbeams" | "rain" | "snow" | "embers",
-     "accentColor": "#6D5EF6" (luminous accent hex matching scene mood),
-     "propLabel": "short 1-3 word screen/sign label",
-     "characters": [
-       1 to 3 articulated 3D characters acting out the scene:
-       {
-         "id": "c1",
-         "action": "walk" | "wave" | "type-at-desk" | "explain-gesture" | "point-at-landmark" | "look-around" | "celebrate" | "bat-swing",
-         "expression": "neutral" | "happy" | "curious" | "surprised" | "awkward" | "focused",
-         "shirtColor": "#F8FAFC" (vary outfits vividly: "#6B705C" olive sweater, "#F8FAFC" white tee, "#EAB308" yellow tee, "#E04F33" coral tee, "#1D4ED8" blue jersey),
-         "pantsColor": "#3B5998" ("#3B5998" denim jeans, "#292524" dark slacks, "#4A3728" brown chinos),
-         "skinTone": "#E5B596" | "#C68B59" | "#7B4B2A" | "#F1C27D",
-         "hairStyle": "textured-side" | "short-crop" | "bun" | "bald" | "cap",
-         "hairColor": "#2B1D12" | "#111113" | "#4A2E1B"
-       }
-     ]
-   }
-   MATCH THE 3D WORLD PRESET TO EACH SCENE:
-   - Everyday life, social skits, street stories, city life -> "city-sidewalk" (characters walking, waving, reacting!)
-   - Coding, AI, startups, studying, writing, working at computer -> "cozy-desk-room" (action: "type-at-desk", cameraShot: "side-profile-close"!)
-   - Travel, tourist places, Pune, India monuments, forts, palaces, temples, history -> "heritage-fort-palace" with exact "landmarkKind" ("fort-gate", "mountain-fort", "palace-arches", "temple-gopuram", "iron-tower") and character action "point-at-landmark" or "walk"!
-   - Seasons, monsoon, summer, winter, mountains, rivers, geography, climate -> "nature-valley" with matching "weather" ("sunbeams", "rain", "snow")!
-   - Nuclear reactors, physics, atoms, turbines, chemistry, engineering, how machines work -> "science-reactor-lab"!
-   - Cricket, Virat Kohli, Sachin, Dhoni, sports -> "cricket-stadium" (action: "bat-swing")!
-   - Space, planets, universe, black holes, NASA -> "space-cosmos"!
-
-0B. If templateId === "cinematic-explainer" (FULL-BLEED VERIFIED REAL HD PHOTOGRAPHY & VIDEO B-ROLL):
+0A. If templateId === "cinematic-explainer" (DEFAULT FLAGSHIP GENAI 3D PIXAR/OCTANE RENDERS + 3D DEPTH PARALLAX + VERIFIED HD B-ROLL):
    Include in EVERY scene:
-   - "visualQuery": FULL exact landmark/person/subject name + context (e.g. "Shaniwar Wada Fort Pune", "Sinhagad Fort Sahyadri Pune", "Aga Khan Palace Pune", "Virat Kohli cricketer")
-   - "bRollQueries": 1–2 distinct alternate angle queries of that exact same subject
-   - "highlightKeyword": 1 bold word from "headline"
+   - "visualPrompt": vivid 25–40 word 3D Pixar / Unreal Engine 5 / Kurzgesagt octane 3D render description of THIS scene's exact subject (always end with "dramatic volumetric studio lighting, octane 3D render, ultra detailed, no text, no letters")
+   - "visualQuery": concrete 3–4 word literal subject query (unique per scene!)
+   - "bRollQueries": 1–2 additional unique concrete queries for multi-shot B-roll cuts
+   - "highlightKeyword": 1 bold keyword from "headline"
    - "cameraMotion": vary across scenes: "zoom-in" | "zoom-out" | "pan-left" | "pan-right" | "drift-up"
-   - "atmosphere": "none" | "sunbeams" | "rain" | "snow" | "embers" | "bokeh"
-   - "moodColor": accent hex matching the scene
+   - "atmosphere": match the scene mood: "bokeh" | "sunbeams" | "embers" | "rain" | "snow" | "none"
+   - "moodColor": distinct luminous hex per scene matching the visual palette (e.g. "#F59E0B" amber neural, "#EF4444" arterial crimson, "#38BDF8" oxygen cyan, "#10B981" emerald, "#8B5CF6" violet)
+
+0B. If templateId === "three-3d-animation" (LIVE THREE.JS 3D CHARACTER WORLD):
+   Include "threeStage" in EVERY scene:
+   - "preset": "city-sidewalk" | "cozy-desk-room" | "heritage-fort-palace" | "nature-valley" | "anatomy-holo-stage" | "science-reactor-lab" | "cricket-stadium" | "space-cosmos" | "studio-stage"
+     (Use "anatomy-holo-stage" for human body, organs, brain, heart, skeleton, DNA, medicine, biology!)
+   - "landmarkKind": "fort-gate" | "mountain-fort" | "palace-arches" | "temple-gopuram" | "iron-tower" | "modern-skyline"
+   - "timeOfDay": "daylight" | "golden-hour" | "warm-indoor" | "monsoon-overcast" | "night-neon"
+   - "cameraShot": "over-shoulder" | "side-profile-close" | "wide-establishing" | "hero-orbit" | "dolly-in" | "low-angle-epic"
+   - "weather": "clear" | "sunbeams" | "rain" | "snow" | "embers"
+   - "accentColor": hex color
+   - "propLabel": short 1–3 word screen/hologram label
+   - "characters": 1 to 3 objects with "id", "action" ("walk"|"wave"|"type-at-desk"|"explain-gesture"|"point-at-landmark"|"look-around"|"celebrate"|"bat-swing"), "expression", "shirtColor", "pantsColor", "skinTone", "hairStyle", "hairColor"
 
 1. If templateId === "system-explainer":
    - "nodes": 3 to 4 objects: { "id": "n1", "label": "Short Name", "sublabel": "Tech Detail", "kind": "client"|"gateway"|"service"|"db"|"queue"|"cache", "metric": "optional", "highlight": boolean }

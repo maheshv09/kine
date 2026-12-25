@@ -220,10 +220,9 @@ export function buildArticulatedCharacter(
   });
 
   const shirtMat = new THREE.MeshStandardMaterial({
-    color: '#FFFFFF',
-    map: getFabricTexture(shirtHex, 'knit'),
-    roughness: 0.78,
-    metalness: 0.02,
+    color: shirtHex,
+    roughness: 0.68,
+    metalness: 0.03,
   });
 
   const pantsMat = new THREE.MeshStandardMaterial({
@@ -319,29 +318,34 @@ export function buildArticulatedCharacter(
     head.add(ear);
   });
 
-  // Expressive Eyes + Pupils + Blinking Eyelids
-  const scleraMat = new THREE.MeshStandardMaterial({ color: '#FFFFFF', roughness: 0.25 });
-  const pupilMat = new THREE.MeshStandardMaterial({ color: '#1C1917', roughness: 0.15 });
-  const browMat = new THREE.MeshStandardMaterial({ color: hairHex, roughness: 0.7 });
+  // Warm stylized Pixar / Memoji eyes (glossy dark iris + crisp white specular catchlight — never bug-eyed!)
+  const irisMat = new THREE.MeshStandardMaterial({
+    color: '#1C1917',
+    roughness: 0.12,
+    metalness: 0.08,
+  });
+  const catchlightMat = new THREE.MeshBasicMaterial({ color: '#FFFFFF' });
+  const browMat = new THREE.MeshStandardMaterial({ color: hairHex, roughness: 0.65 });
 
   const makeEye = (side: -1 | 1) => {
     const eyeGroup = new THREE.Group();
-    eyeGroup.position.set(side * 0.044, 0.018, 0.108);
+    eyeGroup.position.set(side * 0.042, 0.018, 0.111);
 
-    const eyeball = new THREE.Mesh(new THREE.SphereGeometry(0.019, 14, 12), scleraMat);
-    eyeball.scale.set(1, 1.08, 0.65);
-    eyeGroup.add(eyeball);
+    const iris = new THREE.Mesh(new THREE.SphereGeometry(0.0145, 14, 12), irisMat);
+    iris.scale.set(0.95, 1.15, 0.55);
+    eyeGroup.add(iris);
 
-    const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.0095, 12, 10), pupilMat);
-    pupil.position.set(0, 0, 0.011);
-    eyeGroup.add(pupil);
+    // Specular catchlight dot (gives instant Pixar life & warmth!)
+    const catchlight = new THREE.Mesh(new THREE.SphereGeometry(0.0042, 8, 8), catchlightMat);
+    catchlight.position.set(0.0045, 0.0055, 0.0075);
+    eyeGroup.add(catchlight);
 
     const lid = new THREE.Mesh(
-      new THREE.SphereGeometry(0.0205, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.52),
+      new THREE.SphereGeometry(0.0165, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.55),
       skinMat
     );
-    lid.scale.set(1.02, 0.15, 0.72);
-    lid.position.y = 0.004;
+    lid.scale.set(1.05, 0.12, 0.65);
+    lid.position.y = 0.005;
     eyeGroup.add(lid);
 
     head.add(eyeGroup);
@@ -367,11 +371,11 @@ export function buildArticulatedCharacter(
   // Hair
   head.add(buildHairMesh(hairStyle, hairHex));
 
-  // ARMS (Long-sleeve sweater if options.knitSweater else short-sleeve tee + sculpted skin forearm)
+  // ARMS (Seamless tucked shoulders so limbs connect naturally to torso!)
   const longSleeve = Boolean(options?.knitSweater);
   const buildArm = (side: -1 | 1) => {
     const shoulder = new THREE.Group();
-    shoulder.position.set(side * 0.2, 0.38, 0);
+    shoulder.position.set(side * 0.178, 0.37, 0);
     torso.add(shoulder);
 
     // Short tee sleeve or upper sweater sleeve
@@ -526,10 +530,10 @@ export function poseCharacter(
   rig.torso.rotation.set(0, 0, 0);
   rig.neck.rotation.set(0, 0, 0);
   rig.head.rotation.set(0, 0, 0);
-  rig.leftShoulder.rotation.set(0, 0, 0.08);
+  rig.leftShoulder.rotation.set(0, 0, -0.1);
   rig.leftElbow.rotation.set(0, 0, 0);
   rig.leftHand.rotation.set(0, 0, 0);
-  rig.rightShoulder.rotation.set(0, 0, -0.08);
+  rig.rightShoulder.rotation.set(0, 0, 0.1);
   rig.rightElbow.rotation.set(0, 0, 0);
   rig.rightHand.rotation.set(0, 0, 0);
   rig.leftHip.rotation.set(0, 0, 0);
@@ -575,26 +579,25 @@ export function poseCharacter(
     }
 
     case 'wave': {
-      // Iconic @animate.cloud high raised open-hand wave!
-      const waveOsc = Math.sin(t * 8.5 + phase);
+      // Anatomically correct outward raised wave (+Z on right shoulder swings +X arm OUTWARD & UP!)
+      const waveOsc = Math.sin(t * 8.2 + phase);
       rig.hips.position.y = 0.92 + Math.sin(t * 2.2) * 0.01;
-      rig.torso.rotation.z = 0.04;
-      rig.torso.rotation.y = -0.1 + Math.sin(t * 1.6) * 0.05;
+      rig.torso.rotation.z = -0.03;
+      rig.torso.rotation.y = -0.08 + Math.sin(t * 1.6) * 0.05;
 
-      // Left arm relaxed at side
-      rig.leftShoulder.rotation.z = 0.11;
-      rig.leftShoulder.rotation.x = 0.06;
-      rig.leftElbow.rotation.x = -0.18;
+      // Left arm relaxed naturally outward at side
+      rig.leftShoulder.rotation.z = -0.12;
+      rig.leftShoulder.rotation.x = 0.05;
+      rig.leftElbow.rotation.x = -0.16;
 
-      // Right arm raised up & out with elbow bent and palm facing forward waving side-to-side
-      rig.rightShoulder.rotation.z = -2.15 + waveOsc * 0.08;
-      rig.rightShoulder.rotation.x = -0.18;
-      rig.rightElbow.rotation.z = -0.55 + waveOsc * 0.34;
-      rig.rightHand.rotation.y = Math.PI * 0.15;
-      rig.rightHand.rotation.z = waveOsc * 0.26;
+      // Right arm raised cleanly OUTWARD to the right (+Z) and slightly forward (-X), never clipping head!
+      rig.rightShoulder.rotation.z = 2.28 + waveOsc * 0.1;
+      rig.rightShoulder.rotation.x = -0.15;
+      rig.rightElbow.rotation.z = 0.38 + waveOsc * 0.3;
+      rig.rightHand.rotation.z = waveOsc * 0.22;
 
-      rig.head.rotation.z = -0.05 + waveOsc * 0.025;
-      rig.head.rotation.y = 0.08 + Math.sin(t * 1.8) * 0.08;
+      rig.head.rotation.z = 0.04 + waveOsc * 0.02;
+      rig.head.rotation.y = 0.06 + Math.sin(t * 1.8) * 0.08;
       break;
     }
 
@@ -646,13 +649,14 @@ export function poseCharacter(
     }
 
     case 'celebrate': {
-      const bounce = Math.abs(Math.sin(t * 5.2 + phase));
-      rig.hips.position.y = 0.92 + bounce * 0.07;
-      rig.leftShoulder.rotation.z = 2.45 - bounce * 0.18;
-      rig.rightShoulder.rotation.z = -2.45 + bounce * 0.18;
-      rig.leftElbow.rotation.z = 0.25;
-      rig.rightElbow.rotation.z = -0.25;
-      rig.head.rotation.x = -0.12;
+      // Both arms raised wide in a natural V-shape (+Z for right arm, -Z for left arm!)
+      const bounce = Math.abs(Math.sin(t * 5.0 + phase));
+      rig.hips.position.y = 0.92 + bounce * 0.06;
+      rig.leftShoulder.rotation.z = -2.38 + bounce * 0.14;
+      rig.rightShoulder.rotation.z = 2.38 - bounce * 0.14;
+      rig.leftElbow.rotation.z = -0.22;
+      rig.rightElbow.rotation.z = 0.22;
+      rig.head.rotation.x = -0.1;
       break;
     }
 
@@ -701,15 +705,15 @@ export function poseCharacter(
       rig.hips.position.y = 0.92 + Math.sin(t * 2.0) * 0.008;
       rig.torso.rotation.y = Math.sin(t * 1.3 + phase) * 0.1;
 
-      rig.leftShoulder.rotation.x = -0.42 + g1 * 0.18;
-      rig.leftShoulder.rotation.z = 0.18 + Math.abs(g2) * 0.1;
-      rig.leftElbow.rotation.x = -0.78 + g2 * 0.22;
-      rig.leftHand.rotation.z = 0.25;
+      rig.leftShoulder.rotation.x = -0.42 + g1 * 0.16;
+      rig.leftShoulder.rotation.z = -0.16 - Math.abs(g2) * 0.1;
+      rig.leftElbow.rotation.x = -0.78 + g2 * 0.2;
+      rig.leftHand.rotation.z = -0.18;
 
-      rig.rightShoulder.rotation.x = -0.48 - g2 * 0.2;
-      rig.rightShoulder.rotation.z = -0.18 - Math.abs(g1) * 0.12;
-      rig.rightElbow.rotation.x = -0.82 - g1 * 0.24;
-      rig.rightHand.rotation.z = -0.25;
+      rig.rightShoulder.rotation.x = -0.48 - g2 * 0.18;
+      rig.rightShoulder.rotation.z = 0.16 + Math.abs(g1) * 0.12;
+      rig.rightElbow.rotation.x = -0.82 - g1 * 0.22;
+      rig.rightHand.rotation.z = 0.18;
 
       rig.head.rotation.y = Math.sin(t * 1.8 + phase) * 0.11;
       rig.head.rotation.x = -audioLevel * 0.09 + Math.sin(t * 4.2) * 0.03;

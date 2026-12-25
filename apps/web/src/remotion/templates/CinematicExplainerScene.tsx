@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useLayoutEffect, useRef } from 'react';
 import {
   AbsoluteFill,
   Img,
@@ -29,9 +29,8 @@ interface Props {
   showWatermark?: boolean;
 }
 
-/** Smoothly rolls tabular numeric values inside strings like "800 mm", "12,000+", "45°C", "1732 AD" */
+/** Smoothly rolls tabular numeric values inside strings like "800 mm", "100,000", "45°C" while keeping years intact */
 const AnimatedMetricValue: React.FC<{ value: string; progress: number }> = ({ value, progress }) => {
-  // Do not roll historical years like "1732 AD" or "1892" from 0 -> keep years crisp!
   if (/^\d{4}(\s*(AD|BC|CE))?$/i.test(value.trim())) {
     return <>{value}</>;
   }
@@ -60,77 +59,115 @@ const AnimatedMetricValue: React.FC<{ value: string; progress: number }> = ({ va
   );
 };
 
-/** Subtle filmic weather overlay (sunbeams / rain / snow / embers / bokeh) — never blocks real photography */
-const SubtleWeatherAtmosphere: React.FC<{
+/**
+ * 60fps Depth-Sorted Volumetric Canvas VFX Overlay:
+ * Renders soft radial-glow particles, volumetric sunbeam shafts, rain streaks, or snow with 3D parallax speed!
+ */
+const VolumetricVfxCanvas: React.FC<{
   atmosphere?: AtmosphereVfx;
-  frame: number;
-  fps: number;
-}> = ({ atmosphere, frame, fps }) => {
-  if (!atmosphere || atmosphere === 'none') return null;
-  const t = frame / fps;
+  moodColor: string;
+  audioLevel: number;
+}> = ({ atmosphere = 'bokeh', moodColor, audioLevel }) => {
+  const frame = useCurrentFrame();
+  const { fps, width, height } = useVideoConfig();
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
-  if (atmosphere === 'sunbeams') {
-    const sway = Math.sin(t * 0.6) * 4;
-    return (
-      <AbsoluteFill
-        style={{
-          background: `linear-gradient(${122 + sway}deg, rgba(255, 226, 154, 0.24) 0%, rgba(255, 200, 110, 0.08) 38%, transparent 72%)`,
-          mixBlendMode: 'screen',
-          pointerEvents: 'none',
-        }}
-      />
-    );
-  }
+  const cw = Math.round(width * 0.5);
+  const ch = Math.round(height * 0.5);
 
-  const count = atmosphere === 'rain' ? 42 : 24;
-  const items = Array.from({ length: count }, (_, i) => i);
+  useLayoutEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    ctx.clearRect(0, 0, cw, ch);
+    if (atmosphere === 'none') return;
+
+    const t = frame / fps;
+
+    // 1. Soft Volumetric Anamorphic God-Ray Shafts
+    if (atmosphere === 'sunbeams' || atmosphere === 'bokeh' || atmosphere === 'embers') {
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      const rayGrad = ctx.createLinearGradient(cw * 0.15, 0, cw * 0.78, ch * 0.85);
+      rayGrad.addColorStop(0, `${moodColor}2E`);
+      rayGrad.addColorStop(0.45, 'rgba(255, 240, 200, 0.07)');
+      rayGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = rayGrad;
+      ctx.fillRect(0, 0, cw, ch);
+      ctx.restore();
+    }
+
+    // 2. Depth-Sorted Parallax Particles
+    if (atmosphere === 'rain') {
+      ctx.strokeStyle = 'rgba(224, 242, 254, 0.42)';
+      ctx.lineWidth = 1.3;
+      for (let i = 0; i < 65; i++) {
+        const depth = 0.5 + (i % 5) * 0.25;
+        const x = (((i * 97 + t * 48 * depth) % (cw + 80)) - 40);
+        const y = (((i * 61 + t * 520 * depth) % (ch + 80)) - 40);
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + 7 * depth, y + 26 * depth);
+        ctx.stroke();
+      }
+      return;
+    }
+
+    const count = atmosphere === 'snow' ? 48 : 34;
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    for (let i = 0; i < count; i++) {
+      const depth = 0.35 + ((i * 17) % 10) / 10; // 0.35 (far) .. 1.25 (foreground bokeh!)
+      const baseX = ((i * 137.5) % 100) / 100;
+      const baseY = ((i * 79.3) % 100) / 100;
+      const driftX = Math.sin(t * (0.55 + depth * 0.3) + i) * 26 * depth;
+      const dirY = atmosphere === 'snow' ? 1 : -1;
+      const speedY = atmosphere === 'snow' ? 42 : 22;
+
+      const x = ((baseX * cw + driftX) % cw + cw) % cw;
+      const y = ((baseY * ch + dirY * t * speedY * depth) % ch + ch) % ch;
+      const radius =
+        (atmosphere === 'bokeh' ? 5 + (i % 4) * 4.5 : 2.2 + (i % 3) * 1.8) *
+        depth *
+        (1 + audioLevel * 0.22);
+
+      const g = ctx.createRadialGradient(x, y, 0, x, y, radius);
+      const alpha = (0.16 + 0.22 * Math.sin(t * 2.4 + i) ** 2).toFixed(3);
+      if (atmosphere === 'embers') {
+        g.addColorStop(0, `rgba(255, 237, 213, ${alpha})`);
+        g.addColorStop(0.45, `rgba(249, 115, 22, ${alpha})`);
+      } else if (atmosphere === 'snow') {
+        g.addColorStop(0, `rgba(255, 255, 255, ${alpha})`);
+        g.addColorStop(0.6, `rgba(224, 242, 254, ${(Number(alpha) * 0.5).toFixed(3)})`);
+      } else {
+        g.addColorStop(0, `rgba(255, 255, 255, ${alpha})`);
+        g.addColorStop(0.45, `${moodColor}44`);
+      }
+      g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }, [frame, fps, cw, ch, atmosphere, moodColor, audioLevel]);
 
   return (
-    <AbsoluteFill style={{ pointerEvents: 'none', overflow: 'hidden' }}>
-      {items.map((i) => {
-        const seedX = ((i * 73 + 19) % 100);
-        const speed = atmosphere === 'rain' ? 135 : atmosphere === 'snow' ? 24 : 16;
-        const y = (((i * 41) + t * speed) % 112) - 6;
-        if (atmosphere === 'rain') {
-          return (
-            <div
-              key={i}
-              style={{
-                position: 'absolute',
-                left: `${seedX}%`,
-                top: `${y}%`,
-                width: 1.5,
-                height: 36,
-                background: 'linear-gradient(180deg, transparent, rgba(224,242,254,0.45))',
-                transform: 'rotate(11deg)',
-              }}
-            />
-          );
-        }
-        const size = atmosphere === 'bokeh' ? 14 + (i % 4) * 8 : 5 + (i % 3) * 2;
-        const color =
-          atmosphere === 'embers'
-            ? 'rgba(251, 146, 60, 0.65)'
-            : atmosphere === 'petals'
-              ? 'rgba(251, 207, 232, 0.6)'
-              : 'rgba(255, 255, 255, 0.55)';
-        return (
-          <div
-            key={i}
-            style={{
-              position: 'absolute',
-              left: `${(seedX + Math.sin(t + i) * 3 + 100) % 100}%`,
-              top: `${y}%`,
-              width: size,
-              height: size,
-              borderRadius: 999,
-              backgroundColor: color,
-              filter: atmosphere === 'bokeh' ? 'blur(4px)' : undefined,
-            }}
-          />
-        );
-      })}
-    </AbsoluteFill>
+    <canvas
+      ref={canvasRef}
+      width={cw}
+      height={ch}
+      style={{
+        position: 'absolute',
+        inset: 0,
+        width: '100%',
+        height: '100%',
+        pointerEvents: 'none',
+      }}
+    />
   );
 };
 
@@ -178,7 +215,7 @@ const KineticHeadline: React.FC<{
         const wSpring = spring({
           frame: Math.max(0, frame - 2 - idx * 2),
           fps,
-          config: { damping: 18, stiffness: 210, mass: 0.75 },
+          config: { damping: 18, stiffness: 215, mass: 0.72 },
         });
         const isAccent = idx === matchIdx;
         return (
@@ -191,10 +228,10 @@ const KineticHeadline: React.FC<{
               padding: isAccent ? '2px 15px 5px 15px' : '0',
               borderRadius: isAccent ? 13 : 0,
               background: isAccent
-                ? `linear-gradient(135deg, ${moodColor}EE 0%, #6D5EF6DD 100%)`
+                ? `linear-gradient(135deg, ${moodColor}F0 0%, #6D5EF6E6 100%)`
                 : 'transparent',
-              boxShadow: isAccent ? `0 10px 28px ${moodColor}55` : 'none',
-              textShadow: isAccent ? 'none' : '0 4px 24px rgba(0,0,0,0.75)',
+              boxShadow: isAccent ? `0 10px 30px ${moodColor}55` : 'none',
+              textShadow: isAccent ? 'none' : '0 4px 24px rgba(0,0,0,0.8)',
             }}
           >
             {word}
@@ -208,12 +245,13 @@ const KineticHeadline: React.FC<{
 const DocumentaryCaptions: React.FC<{
   script: string;
   wordTimings?: WordTiming[];
+  audioLevel: number;
   frame: number;
   fps: number;
   durationFrames: number;
   accentColor: string;
   isVertical: boolean;
-}> = ({ script, wordTimings, frame, fps, durationFrames, accentColor, isVertical }) => {
+}> = ({ script, wordTimings, audioLevel, frame, fps, durationFrames, accentColor, isVertical }) => {
   const words =
     wordTimings && wordTimings.length > 0
       ? wordTimings.map((w) => w.word)
@@ -240,89 +278,143 @@ const DocumentaryCaptions: React.FC<{
     <div style={{ display: 'flex', justifyContent: 'center', width: '100%' }}>
       <div
         style={{
-          background: 'rgba(10, 12, 18, 0.78)',
-          backdropFilter: 'blur(16px)',
+          background: 'rgba(10, 12, 20, 0.8)',
+          backdropFilter: 'blur(18px)',
           border: '1px solid rgba(255, 255, 255, 0.16)',
           borderRadius: 22,
           padding: isVertical ? '14px 24px' : '12px 28px',
-          maxWidth: isVertical ? '94%' : '80%',
+          maxWidth: isVertical ? '94%' : '82%',
           display: 'flex',
-          flexWrap: 'wrap',
-          justifyContent: 'center',
           alignItems: 'center',
-          gap: isVertical ? '6px 10px' : '6px 12px',
-          boxShadow: '0 18px 48px rgba(0, 0, 0, 0.5)',
+          gap: 16,
+          boxShadow: '0 20px 52px rgba(0, 0, 0, 0.55)',
         }}
       >
-        {visibleWords.map((word, idx) => {
-          const absIdx = chunkStart + idx;
-          const isCurrent = absIdx === currentWordIndex;
-          const isSpoken = absIdx < currentWordIndex;
-          return (
-            <span
-              key={`${word}-${absIdx}`}
-              style={{
-                fontFamily: "'Instrument Sans', sans-serif",
-                fontSize: isVertical ? 36 : 30,
-                fontWeight: isCurrent ? 600 : 500,
-                letterSpacing: '-0.02em',
-                color: isCurrent
-                  ? '#FFFFFF'
-                  : isSpoken
-                    ? 'rgba(248, 250, 252, 0.94)'
-                    : 'rgba(203, 213, 225, 0.62)',
-                background: isCurrent ? accentColor : 'transparent',
-                padding: isCurrent ? '2px 12px 4px 12px' : '2px 2px',
-                borderRadius: 10,
-              }}
-            >
-              {word}
-            </span>
-          );
-        })}
+        {/* Live 7-Bar Audio-Reactive Vocal Spectrum */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 3, height: 26, flexShrink: 0 }}>
+          {[0.6, 1.0, 1.25, 0.85, 1.2, 0.9, 0.65].map((m, i) => {
+            const osc = 0.72 + 0.28 * Math.abs(Math.sin(currentSec * (9 + i * 1.8) + i));
+            const h = Math.max(5, Math.min(24, 4 + audioLevel * 20 * m * osc));
+            return (
+              <div
+                key={i}
+                style={{
+                  width: 3,
+                  height: h,
+                  borderRadius: 99,
+                  background: i % 2 === 0 ? accentColor : 'rgba(226, 232, 240, 0.75)',
+                }}
+              />
+            );
+          })}
+        </div>
+
+        <div
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            justifyContent: 'center',
+            alignItems: 'center',
+            gap: isVertical ? '6px 10px' : '6px 12px',
+          }}
+        >
+          {visibleWords.map((word, idx) => {
+            const absIdx = chunkStart + idx;
+            const isCurrent = absIdx === currentWordIndex;
+            const isSpoken = absIdx < currentWordIndex;
+            return (
+              <span
+                key={`${word}-${absIdx}`}
+                style={{
+                  fontFamily: "'Instrument Sans', sans-serif",
+                  fontSize: isVertical ? 36 : 30,
+                  fontWeight: isCurrent ? 600 : 500,
+                  letterSpacing: '-0.02em',
+                  color: isCurrent
+                    ? '#FFFFFF'
+                    : isSpoken
+                      ? 'rgba(248, 250, 252, 0.94)'
+                      : 'rgba(203, 213, 225, 0.6)',
+                  background: isCurrent
+                    ? `linear-gradient(135deg, ${accentColor} 0%, #6D5EF6 100%)`
+                    : 'transparent',
+                  padding: isCurrent ? '2px 12px 4px 12px' : '2px 2px',
+                  borderRadius: 10,
+                  transform: isCurrent ? 'scale(1.05)' : 'scale(1)',
+                }}
+              >
+                {word}
+              </span>
+            );
+          })}
+        </div>
       </div>
     </div>
   );
 };
 
-function computeKenBurnsTransform(
+/**
+ * Computes 3D Spatial Depth-Parallax Camera Motion:
+ * Combines smooth dolly zoom, X/Y pan, subtle 3D perspective tilt, and whip-zoom punch on shot cuts!
+ */
+function compute3DParallaxTransform(
   motion: CameraMotion | undefined,
   progress: number,
-  shotIndex: number
+  shotIndex: number,
+  cutPunch: number,
+  audioLevel: number
 ): string {
   const mode =
     motion ||
-    (['zoom-in', 'pan-right', 'zoom-out', 'pan-left'] as CameraMotion[])[shotIndex % 4];
+    (['zoom-in', 'pan-right', 'zoom-out', 'pan-left', 'drift-up'] as CameraMotion[])[
+      shotIndex % 5
+    ];
+
+  // Subtle living organic micro-pulse + whip-cut zoom settle
+  const breath = audioLevel * 0.012;
+  const punchBoost = (1 - cutPunch) * 0.065;
+
   switch (mode) {
     case 'zoom-out': {
-      const s = interpolate(progress, [0, 1], [1.14, 1.03]);
-      return `scale(${s.toFixed(4)})`;
+      const s = interpolate(progress, [0, 1], [1.18, 1.05]) + breath + punchBoost;
+      const rx = interpolate(progress, [0, 1], [1.6, -0.8]);
+      return `perspective(1200px) scale(${s.toFixed(4)}) rotateX(${rx.toFixed(2)}deg)`;
     }
     case 'pan-left': {
-      const x = interpolate(progress, [0, 1], [2.4, -2.4]);
-      return `scale(1.11) translateX(${x.toFixed(2)}%)`;
+      const x = interpolate(progress, [0, 1], [3.2, -3.2]);
+      const ry = interpolate(progress, [0, 1], [-2.2, 2.2]);
+      const s = 1.14 + breath + punchBoost;
+      return `perspective(1200px) scale(${s.toFixed(4)}) translateX(${x.toFixed(2)}%) rotateY(${ry.toFixed(2)}deg)`;
     }
     case 'pan-right': {
-      const x = interpolate(progress, [0, 1], [-2.4, 2.4]);
-      return `scale(1.11) translateX(${x.toFixed(2)}%)`;
+      const x = interpolate(progress, [0, 1], [-3.2, 3.2]);
+      const ry = interpolate(progress, [0, 1], [2.2, -2.2]);
+      const s = 1.14 + breath + punchBoost;
+      return `perspective(1200px) scale(${s.toFixed(4)}) translateX(${x.toFixed(2)}%) rotateY(${ry.toFixed(2)}deg)`;
     }
     case 'drift-up': {
-      const y = interpolate(progress, [0, 1], [2.2, -2.2]);
-      return `scale(1.1) translateY(${y.toFixed(2)}%)`;
+      const y = interpolate(progress, [0, 1], [2.8, -2.8]);
+      const rx = interpolate(progress, [0, 1], [-1.8, 1.8]);
+      const s = 1.13 + breath + punchBoost;
+      return `perspective(1200px) scale(${s.toFixed(4)}) translateY(${y.toFixed(2)}%) rotateX(${rx.toFixed(2)}deg)`;
     }
     case 'zoom-in':
     default: {
-      const s = interpolate(progress, [0, 1], [1.03, 1.14]);
-      return `scale(${s.toFixed(4)})`;
+      const s = interpolate(progress, [0, 1], [1.05, 1.18]) + breath + punchBoost;
+      const ry = interpolate(progress, [0, 1], [-1.5, 1.5]);
+      return `perspective(1200px) scale(${s.toFixed(4)}) rotateY(${ry.toFixed(2)}deg)`;
     }
   }
 }
 
-const FullBleedMediaShot: React.FC<{
+const FullBleed3DParallaxShot: React.FC<{
   shot: BRollShot;
   transform: string;
+  sheenOffset: number;
+  moodColor: string;
+  audioLevel: number;
   isVertical: boolean;
-}> = ({ shot, transform, isVertical }) => {
+}> = ({ shot, transform, sheenOffset, moodColor, audioLevel, isVertical }) => {
   const isPortraitPhotoOnWide = !isVertical && shot.imageFit === 'portrait-card';
 
   const mediaStyle: React.CSSProperties = {
@@ -330,13 +422,13 @@ const FullBleedMediaShot: React.FC<{
     height: '100%',
     objectFit: isPortraitPhotoOnWide ? 'contain' : 'cover',
     objectPosition: shot.imageFit === 'portrait-card' ? 'center 18%' : 'center 38%',
-    filter: 'contrast(1.05) saturate(1.08)',
+    filter: `contrast(1.07) saturate(1.12) brightness(${(1 + audioLevel * 0.05).toFixed(3)})`,
     transform,
+    transformOrigin: 'center center',
   };
 
   return (
-    <AbsoluteFill style={{ overflow: 'hidden', backgroundColor: '#0B0D14' }}>
-      {/* Soft blurred ambient fill behind portrait biographies on 16:9 widescreen so nothing crops heads! */}
+    <AbsoluteFill style={{ overflow: 'hidden', backgroundColor: '#070910' }}>
       {isPortraitPhotoOnWide && shot.imageUrl && (
         <Img
           src={shot.imageUrl}
@@ -346,7 +438,7 @@ const FullBleedMediaShot: React.FC<{
             width: 'calc(100% + 80px)',
             height: 'calc(100% + 80px)',
             objectFit: 'cover',
-            filter: 'blur(34px) brightness(0.48) saturate(1.2)',
+            filter: 'blur(36px) brightness(0.46) saturate(1.25)',
           }}
         />
       )}
@@ -355,6 +447,15 @@ const FullBleedMediaShot: React.FC<{
       ) : shot.imageUrl ? (
         <Img src={shot.imageUrl} style={mediaStyle} />
       ) : null}
+
+      {/* Moving Specular Light Sweep + Audio-Reactive Rim Bloom (makes 3D renders look alive!) */}
+      <AbsoluteFill
+        style={{
+          background: `linear-gradient(112deg, transparent ${sheenOffset - 26}%, rgba(255,255,255,0.11) ${sheenOffset}%, ${moodColor}18 ${sheenOffset + 10}%, transparent ${sheenOffset + 28}%)`,
+          mixBlendMode: 'screen',
+          pointerEvents: 'none',
+        }}
+      />
     </AbsoluteFill>
   );
 };
@@ -376,7 +477,14 @@ export const CinematicExplainerScene: React.FC<Props> = ({
 
   const moodColor = scene.moodColor || '#6D5EF6';
 
-  // Collect verified real B-Roll shots — NEVER interrupt real photos/videos with unrelated sci-fi globes/swirls!
+  // Audio-reactive loudness level from real WAV RMS envelope
+  const env = scene.audioEnvelope;
+  const sceneNorm = Math.min(0.999, Math.max(0, frame / Math.max(1, sceneDurationFrames)));
+  const audioLevel =
+    env && env.length > 0
+      ? env[Math.min(env.length - 1, Math.floor(sceneNorm * env.length))]
+      : 0.35 + 0.25 * Math.abs(Math.sin((frame / fps) * 4.2));
+
   const shots: BRollShot[] = [];
   if (scene.bRollShots && scene.bRollShots.length > 0) {
     shots.push(...scene.bRollShots.filter((s) => Boolean(s.imageUrl || s.videoUrl)));
@@ -396,16 +504,22 @@ export const CinematicExplainerScene: React.FC<Props> = ({
   const shotProg = Math.min(1, Math.max(0, shotFrame / Math.max(1, shotDuration)));
 
   const activeShot = activeShotIndex >= 0 ? shots[activeShotIndex] : undefined;
+  const cutPunch = spring({
+    frame: shotFrame,
+    fps,
+    config: { damping: 16, stiffness: 220, mass: 0.65 },
+  });
   const cutFlash =
     activeShotIndex > 0
-      ? interpolate(shotFrame, [0, 5, 16], [0, 0.24, 0], { extrapolateRight: 'clamp' })
+      ? interpolate(shotFrame, [0, 4, 15], [0, 0.28, 0], { extrapolateRight: 'clamp' })
       : 0;
+  const sheenOffset = interpolate(shotProg, [0, 1], [-30, 130]);
 
   const statSpring = spring({ frame: Math.max(0, frame - 8), fps, config: springCfg });
-  const sceneEnter = interpolate(frame, [0, 10], [0, 1], { extrapolateRight: 'clamp' });
+  const sceneEnter = interpolate(frame, [0, 9], [0, 1], { extrapolateRight: 'clamp' });
   const sceneExit =
     sceneIndex < totalScenes - 1
-      ? interpolate(frame, [sceneDurationFrames - 10, sceneDurationFrames], [1, 0], {
+      ? interpolate(frame, [sceneDurationFrames - 9, sceneDurationFrames], [1, 0], {
           extrapolateLeft: 'clamp',
         })
       : 1;
@@ -423,30 +537,43 @@ export const CinematicExplainerScene: React.FC<Props> = ({
         opacity: sceneEnter * sceneExit,
       }}
     >
-      {/* LAYER 1: FULL-BLEED VERIFIED HD PHOTOGRAPHY / VIDEO B-ROLL (OR SHADER FALLBACK IF NO MEDIA) */}
+      {/* LAYER 1: FULL-BLEED BESPOKE FLUX 3D RENDER / VERIFIED HD CINEMA WITH 3D PARALLAX */}
       {activeShot ? (
-        <FullBleedMediaShot
+        <FullBleed3DParallaxShot
           shot={activeShot}
-          transform={computeKenBurnsTransform(scene.cameraMotion, shotProg, sceneIndex + activeShotIndex)}
+          transform={compute3DParallaxTransform(
+            scene.cameraMotion,
+            shotProg,
+            sceneIndex * 2 + activeShotIndex,
+            cutPunch,
+            audioLevel
+          )}
+          sheenOffset={sheenOffset}
+          moodColor={moodColor}
+          audioLevel={audioLevel}
           isVertical={isVertical}
         />
       ) : (
         <WebGLShaderBackdrop
           shader={scene.shaderBackdrop || 'aurora-silk'}
           moodColor={moodColor}
-          audioLevel={0.4}
-          intensity={0.9}
+          audioLevel={audioLevel}
+          intensity={0.92}
         />
       )}
 
-      {/* LAYER 2: SUBTLE NATURAL WEATHER ATMOSPHERE (SUNBEAMS / RAIN / SNOW) */}
-      <SubtleWeatherAtmosphere atmosphere={scene.atmosphere} frame={frame} fps={fps} />
+      {/* LAYER 2: 60FPS DEPTH-SORTED VOLUMETRIC CANVAS PARTICLES & GOD-RAYS */}
+      <VolumetricVfxCanvas
+        atmosphere={scene.atmosphere || 'bokeh'}
+        moodColor={moodColor}
+        audioLevel={audioLevel}
+      />
 
-      {/* SUBTLE WARM LIGHT-LEAK ON MULTI-SHOT B-ROLL CUTS */}
+      {/* ANAMORPHIC LIGHT-LEAK ON MULTI-SHOT WHIP CUTS */}
       {cutFlash > 0.01 && (
         <AbsoluteFill
           style={{
-            background: `linear-gradient(110deg, transparent 20%, ${moodColor} 52%, #FFFFFF 60%, transparent 85%)`,
+            background: `linear-gradient(108deg, transparent 18%, #6D5EF6 46%, ${moodColor} 54%, #FFFFFF 60%, transparent 86%)`,
             opacity: cutFlash,
             mixBlendMode: 'screen',
             pointerEvents: 'none',
@@ -458,13 +585,13 @@ export const CinematicExplainerScene: React.FC<Props> = ({
       <AbsoluteFill
         style={{
           background: isVertical
-            ? 'linear-gradient(180deg, rgba(6,8,14,0.45) 0%, rgba(6,8,14,0.04) 36%, rgba(6,8,14,0.52) 68%, rgba(6,8,14,0.92) 100%)'
-            : 'linear-gradient(180deg, rgba(6,8,14,0.42) 0%, rgba(6,8,14,0.05) 38%, rgba(6,8,14,0.68) 76%, rgba(6,8,14,0.92) 100%)',
+            ? 'linear-gradient(180deg, rgba(6,8,14,0.42) 0%, rgba(6,8,14,0.03) 36%, rgba(6,8,14,0.48) 68%, rgba(6,8,14,0.92) 100%)'
+            : 'linear-gradient(180deg, rgba(6,8,14,0.38) 0%, rgba(6,8,14,0.04) 38%, rgba(6,8,14,0.65) 76%, rgba(6,8,14,0.92) 100%)',
           pointerEvents: 'none',
         }}
       />
 
-      {/* LAYER 3: CLEAN EDITORIAL DOCUMENTARY GRAPHICS & WORD-SYNCED CAPTIONS */}
+      {/* LAYER 3: EDITORIAL CHAPTER GRAPHICS, ANIMATED TELEMETRY CARD & WORD-LOCKED CAPTIONS */}
       <AbsoluteFill
         style={{
           paddingLeft: padX,
@@ -476,41 +603,70 @@ export const CinematicExplainerScene: React.FC<Props> = ({
           justifyContent: 'space-between',
         }}
       >
-        {/* Top Clean Chapter Header */}
+        {/* Top Clean Chapter Header + Multi-Chapter Progress Dots */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <div
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 10,
-              backgroundColor: 'rgba(10, 12, 20, 0.62)',
-              backdropFilter: 'blur(14px)',
-              border: '1px solid rgba(255, 255, 255, 0.18)',
-              borderRadius: 999,
-              padding: '8px 18px',
-            }}
-          >
-            <span
+          <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+            <div
               style={{
-                width: 8,
-                height: 8,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 10,
+                backgroundColor: 'rgba(10, 12, 20, 0.64)',
+                backdropFilter: 'blur(14px)',
+                border: '1px solid rgba(255, 255, 255, 0.18)',
                 borderRadius: 999,
-                backgroundColor: moodColor,
-                boxShadow: `0 0 10px ${moodColor}`,
-              }}
-            />
-            <span
-              style={{
-                fontFamily: "'JetBrains Mono', monospace",
-                fontSize: isVertical ? 17 : 14,
-                fontWeight: 600,
-                letterSpacing: '0.1em',
-                textTransform: 'uppercase',
-                color: '#F8FAFC',
+                padding: '8px 18px',
               }}
             >
-              {scene.badge || `CHAPTER 0${sceneIndex + 1}`}
-            </span>
+              <span
+                style={{
+                  width: 8,
+                  height: 8,
+                  borderRadius: 999,
+                  backgroundColor: moodColor,
+                  boxShadow: `0 0 12px ${moodColor}`,
+                }}
+              />
+              <span
+                style={{
+                  fontFamily: "'JetBrains Mono', monospace",
+                  fontSize: isVertical ? 17 : 14,
+                  fontWeight: 600,
+                  letterSpacing: '0.1em',
+                  textTransform: 'uppercase',
+                  color: '#F8FAFC',
+                }}
+              >
+                {scene.badge || `CHAPTER 0${sceneIndex + 1}`}
+              </span>
+            </div>
+
+            {/* Subtle Chapter Progress Segmented Pill */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+              {Array.from({ length: totalScenes }, (_, idx) => {
+                const fill = idx < sceneIndex ? 1 : idx === sceneIndex ? sceneNorm : 0;
+                return (
+                  <div
+                    key={idx}
+                    style={{
+                      width: idx === sceneIndex ? 28 : 10,
+                      height: 4,
+                      borderRadius: 99,
+                      backgroundColor: 'rgba(255,255,255,0.2)',
+                      overflow: 'hidden',
+                    }}
+                  >
+                    <div
+                      style={{
+                        width: `${Math.round(fill * 100)}%`,
+                        height: '100%',
+                        backgroundColor: moodColor,
+                      }}
+                    />
+                  </div>
+                );
+              })}
+            </div>
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
@@ -544,7 +700,7 @@ export const CinematicExplainerScene: React.FC<Props> = ({
           </div>
         </div>
 
-        {/* Lower-Third Documentary Headline + Stat Card */}
+        {/* Lower-Third Headline + Animated Vector Ring Stat Card */}
         <div
           style={{
             display: 'flex',
@@ -585,51 +741,79 @@ export const CinematicExplainerScene: React.FC<Props> = ({
           {scene.accentMetric && (
             <div
               style={{
-                background: 'rgba(12, 14, 24, 0.78)',
-                backdropFilter: 'blur(16px)',
+                background: 'rgba(12, 14, 24, 0.82)',
+                backdropFilter: 'blur(18px)',
                 border: `1.5px solid ${moodColor}BB`,
-                borderRadius: 20,
-                padding: isVertical ? '12px 22px' : '14px 26px',
+                borderRadius: 22,
+                padding: isVertical ? '12px 22px' : '14px 24px',
                 display: 'flex',
-                flexDirection: 'column',
-                alignItems: isVertical ? 'flex-start' : 'flex-end',
-                boxShadow: '0 18px 44px rgba(0,0,0,0.52)',
+                alignItems: 'center',
+                gap: 16,
+                boxShadow: `0 20px 48px rgba(0,0,0,0.55), 0 0 28px ${moodColor}33`,
                 opacity: statSpring,
-                transform: `translateY(${interpolate(statSpring, [0, 1], [16, 0])}px)`,
+                transform: `translateY(${interpolate(statSpring, [0, 1], [18, 0])}px)`,
               }}
             >
-              <span
-                style={{
-                  fontFamily: "'JetBrains Mono', monospace",
-                  fontSize: 11,
-                  letterSpacing: '0.12em',
-                  color: '#CBD5E1',
-                  textTransform: 'uppercase',
-                }}
-              >
-                {scene.accentMetricLabel || 'HIGHLIGHT'}
-              </span>
-              <span
-                style={{
-                  fontFamily: "'Instrument Sans', sans-serif",
-                  fontSize: isVertical ? 40 : 46,
-                  fontWeight: 600,
-                  letterSpacing: '-0.035em',
-                  color: '#FFFFFF',
-                  lineHeight: 1.06,
-                  marginTop: 2,
-                }}
-              >
-                <AnimatedMetricValue value={scene.accentMetric} progress={statSpring} />
-              </span>
+              {/* Animated 60fps SVG Orbital Gauge */}
+              <svg width={44} height={44} viewBox="0 0 44 44" style={{ flexShrink: 0 }}>
+                <circle
+                  cx={22}
+                  cy={22}
+                  r={17}
+                  fill="none"
+                  stroke="rgba(255,255,255,0.14)"
+                  strokeWidth={3}
+                />
+                <circle
+                  cx={22}
+                  cy={22}
+                  r={17}
+                  fill="none"
+                  stroke={moodColor}
+                  strokeWidth={3}
+                  strokeLinecap="round"
+                  strokeDasharray={106.8}
+                  strokeDashoffset={106.8 * (1 - Math.min(1, statSpring * 0.82 + sceneNorm * 0.18))}
+                  transform="rotate(-90 22 22)"
+                />
+                <circle cx={22} cy={22} r={5 + audioLevel * 2.5} fill={moodColor} />
+              </svg>
+
+              <div style={{ display: 'flex', flexDirection: 'column' }}>
+                <span
+                  style={{
+                    fontFamily: "'JetBrains Mono', monospace",
+                    fontSize: 11,
+                    letterSpacing: '0.12em',
+                    color: '#CBD5E1',
+                    textTransform: 'uppercase',
+                  }}
+                >
+                  {scene.accentMetricLabel || 'KEY METRIC'}
+                </span>
+                <span
+                  style={{
+                    fontFamily: "'Instrument Sans', sans-serif",
+                    fontSize: isVertical ? 38 : 44,
+                    fontWeight: 600,
+                    letterSpacing: '-0.035em',
+                    color: '#FFFFFF',
+                    lineHeight: 1.06,
+                    marginTop: 2,
+                  }}
+                >
+                  <AnimatedMetricValue value={scene.accentMetric} progress={statSpring} />
+                </span>
+              </div>
             </div>
           )}
         </div>
 
-        {/* Bottom Word-Locked Documentary Subtitles */}
+        {/* Bottom Word-Locked Documentary Subtitles + Audio Spectrum */}
         <DocumentaryCaptions
           script={scene.voiceoverScript || scene.subheadline || scene.headline}
           wordTimings={scene.wordTimings}
+          audioLevel={audioLevel}
           frame={frame}
           fps={fps}
           durationFrames={sceneDurationFrames}

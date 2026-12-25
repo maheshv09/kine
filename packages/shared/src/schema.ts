@@ -273,6 +273,7 @@ export const ThreePresetSchema = z.enum([
   'cozy-desk-room',
   'heritage-fort-palace',
   'nature-valley',
+  'anatomy-holo-stage',
   'science-reactor-lab',
   'cricket-stadium',
   'space-cosmos',
@@ -623,6 +624,7 @@ const VALID_THREE_PRESETS = new Set([
   'cozy-desk-room',
   'heritage-fort-palace',
   'nature-valley',
+  'anatomy-holo-stage',
   'science-reactor-lab',
   'cricket-stadium',
   'space-cosmos',
@@ -803,7 +805,7 @@ export function normalizeStoryboard(
       fallbackOverrides?.templateId ??
       (TemplateIdSchema.safeParse(input.templateId).success
         ? (input.templateId as TemplateId)
-        : 'three-3d-animation'),
+        : 'cinematic-explainer'),
     videoFormat:
       fallbackOverrides?.videoFormat ??
       (VideoFormatSchema.safeParse(input.videoFormat).success
