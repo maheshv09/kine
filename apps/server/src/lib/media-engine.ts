@@ -67,6 +67,8 @@ function isGoodImageUrl(url: string, title = ''): boolean {
     titleLower.includes('manga') ||
     titleLower.includes('anime') ||
     titleLower.includes('stone ocean') ||
+    titleLower.includes('backyard cricket') ||
+    titleLower.includes('village cricket') ||
     titleLower.includes('collage') ||
     titleLower.includes('map of') ||
     titleLower.includes('district') ||
@@ -599,83 +601,265 @@ export function sanitizeSpokenScript(raw: string): string {
     .trim();
 }
 
+/** Estimates duration in seconds of an MP3 buffer from MPEG frame headers or bitrate fallback */
+function estimateMp3DurationSec(buf: Buffer, script: string): number {
+  let offset = 0;
+  // Skip ID3v2 header if present
+  if (buf.length > 10 && buf.subarray(0, 3).toString('ascii') === 'ID3') {
+    const tagSize =
+      ((buf[6] & 0x7f) << 21) |
+      ((buf[7] & 0x7f) << 14) |
+      ((buf[8] & 0x7f) << 7) |
+      (buf[9] & 0x7f);
+    offset = 10 + tagSize;
+  }
+
+  const bitratesV1L3 = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 0];
+  const bitratesV2L3 = [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160, 0];
+  const sampleRatesV1 = [44100, 48000, 32000, 0];
+  const sampleRatesV2 = [22050, 24000, 16000, 0];
+
+  let totalSec = 0;
+  let frames = 0;
+  while (offset + 4 < buf.length && frames < 4000) {
+    if (buf[offset] === 0xff && (buf[offset + 1] & 0xe0) === 0xe0) {
+      const versionBits = (buf[offset + 1] >> 3) & 0x03;
+      const brIdx = (buf[offset + 2] >> 4) & 0x0f;
+      const srIdx = (buf[offset + 2] >> 2) & 0x03;
+      const padding = (buf[offset + 2] >> 1) & 0x01;
+      const isV1 = versionBits === 3;
+      const kbps = isV1 ? bitratesV1L3[brIdx] : bitratesV2L3[brIdx];
+      const sr = isV1 ? sampleRatesV1[srIdx] : sampleRatesV2[srIdx];
+      if (kbps > 0 && sr > 0) {
+        const samplesPerFrame = isV1 ? 1152 : 576;
+        const frameLen = Math.floor(((samplesPerFrame / 8) * kbps * 1000) / sr) + padding;
+        if (frameLen >= 24 && offset + frameLen <= buf.length) {
+          totalSec += samplesPerFrame / sr;
+          offset += frameLen;
+          frames++;
+          continue;
+        }
+      }
+    }
+    offset++;
+  }
+
+  if (totalSec >= 0.8 && totalSec <= 45) {
+    return Number(totalSec.toFixed(2));
+  }
+  const words = script.trim().split(/\s+/).filter(Boolean).length;
+  return Math.max(2.2, Number((words / 2.6).toFixed(2)));
+}
+
+function buildSyntheticEnvelope(bars = 36): number[] {
+  return Array.from({ length: bars }, (_, i) =>
+    Number((0.35 + 0.55 * Math.abs(Math.sin(i * 0.72 + 0.4))).toFixed(2))
+  );
+}
+
+/**
+ * 4-Tier Unbreakable Free Neural Voiceover Router:
+ * 1. Gemini Neural TTS (24kHz PCM WAV -> silence-trimmed & stitched into 1 continuous master WAV)
+ * 2. Groq Orpheus Neural TTS (24kHz WAV)
+ * 3. TikTok / ByteDance Neural Narrator TTS (zero-key, zero-quota crisp MP3)
+ * 4. Google Neural TTS (zero-key, zero-quota MP3 safety net)
+ */
 export async function synthesizeNeuralVoiceover(
   text: string,
   voiceName: VoiceName,
-  apiKey: string
+  apiKey: string,
+  groqApiKey = ''
 ): Promise<{
   audioUrl: string;
-  pcm: Buffer;
+  pcm: Buffer | null;
   sampleRate: number;
   durationSec: number;
   wordTimings: WordTiming[];
   audioEnvelope: number[];
 } | null> {
   const cleaned = sanitizeSpokenScript(text);
-  if (!cleaned || !apiKey) return null;
+  if (!cleaned) return null;
 
-  const ttsModels = [
-    'gemini-2.5-flash-preview-tts',
-    'gemini-3.8-flash-lite-tts',
-    'gemini-3.1-flash-tts-preview',
-    'gemini-3.8-flash-tts',
-  ];
+  // TIER 1: Gemini Neural TTS (24kHz WAV)
+  if (apiKey) {
+    const ttsModels = [
+      'gemini-2.5-flash-preview-tts',
+      'gemini-3.8-flash-lite-tts',
+      'gemini-3.1-flash-tts-preview',
+      'gemini-3.8-flash-tts',
+    ];
 
-  for (const model of ttsModels) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 16000);
-    try {
-      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        signal: controller.signal,
-        body: JSON.stringify({
-          contents: [
-            {
-              parts: [
-                {
-                  // CRITICAL: Pass ONLY the pure spoken script—Gemini TTS reads text literally!
-                  text: cleaned,
-                },
-              ],
-            },
-          ],
-          generationConfig: {
-            responseModalities: ['AUDIO'],
-            speechConfig: {
-              voiceConfig: {
-                prebuiltVoiceConfig: {
-                  voiceName: voiceName || 'Kore',
+    for (const model of ttsModels) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 14000);
+      try {
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: cleaned }] }],
+            generationConfig: {
+              responseModalities: ['AUDIO'],
+              speechConfig: {
+                voiceConfig: {
+                  prebuiltVoiceConfig: {
+                    voiceName: voiceName || 'Kore',
+                  },
                 },
               },
             },
-          },
+          }),
+        });
+
+        if (!res.ok) continue;
+        const data = (await res.json()) as {
+          candidates?: Array<{
+            content?: { parts?: Array<{ inlineData?: { mimeType?: string; data?: string } }> };
+          }>;
+        };
+        const inline = data.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data)?.inlineData;
+        if (!inline?.data) continue;
+
+        const rawBuf = Buffer.from(inline.data, 'base64');
+        const analyzed = analyzeAndTrimWav(rawBuf, inline.mimeType || 'audio/wav', cleaned);
+        const id = mediaCache.putAudio(analyzed.buf, 'audio/wav');
+        return {
+          audioUrl: `/api/media/audio/${id}.wav`,
+          pcm: analyzed.pcm,
+          sampleRate: analyzed.sampleRate,
+          durationSec: analyzed.durationSec,
+          wordTimings: analyzed.wordTimings,
+          audioEnvelope: analyzed.audioEnvelope,
+        };
+      } catch {
+        // Try next Gemini TTS model
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+  }
+
+  // TIER 2: Groq Orpheus Neural TTS (24kHz WAV)
+  if (groqApiKey) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 10000);
+    try {
+      const orpheusVoice =
+        voiceName === 'Charon' || voiceName === 'Fenrir'
+          ? 'daniel'
+          : voiceName === 'Puck'
+            ? 'troy'
+            : 'hannah';
+      const res = await fetch('https://api.groq.com/openai/v1/audio/speech', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${groqApiKey}`,
+          'Content-Type': 'application/json',
+        },
+        signal: controller.signal,
+        body: JSON.stringify({
+          model: 'canopylabs/orpheus-v1-english',
+          input: cleaned,
+          voice: orpheusVoice,
+          response_format: 'wav',
         }),
       });
-
-      if (!res.ok) continue;
-      const data = (await res.json()) as {
-        candidates?: Array<{
-          content?: { parts?: Array<{ inlineData?: { mimeType?: string; data?: string } }> };
-        }>;
-      };
-      const inline = data.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data)?.inlineData;
-      if (!inline?.data) continue;
-
-      const rawBuf = Buffer.from(inline.data, 'base64');
-      const analyzed = analyzeAndTrimWav(rawBuf, inline.mimeType || 'audio/wav', cleaned);
-      const id = mediaCache.putAudio(analyzed.buf, 'audio/wav');
-      return {
-        audioUrl: `/api/media/audio/${id}.wav`,
-        pcm: analyzed.pcm,
-        sampleRate: analyzed.sampleRate,
-        durationSec: analyzed.durationSec,
-        wordTimings: analyzed.wordTimings,
-        audioEnvelope: analyzed.audioEnvelope,
-      };
+      if (res.ok) {
+        const rawBuf = Buffer.from(await res.arrayBuffer());
+        if (rawBuf.length > 2000) {
+          const analyzed = analyzeAndTrimWav(rawBuf, 'audio/wav', cleaned);
+          const id = mediaCache.putAudio(analyzed.buf, 'audio/wav');
+          return {
+            audioUrl: `/api/media/audio/${id}.wav`,
+            pcm: analyzed.pcm,
+            sampleRate: analyzed.sampleRate,
+            durationSec: analyzed.durationSec,
+            wordTimings: analyzed.wordTimings,
+            audioEnvelope: analyzed.audioEnvelope,
+          };
+        }
+      }
     } catch {
-      // Try next TTS model
+      // Fall through to Tier 3
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  // TIER 3: TikTok / ByteDance Neural Narrator TTS (100% Free, Zero Key, Zero Daily Quota!)
+  {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 10000);
+    try {
+      const tkVoice =
+        voiceName === 'Charon' || voiceName === 'Fenrir'
+          ? 'en_uk_001'
+          : voiceName === 'Puck'
+            ? 'en_us_006'
+            : 'en_us_001';
+      const res = await fetch('https://tiktok-tts.weilnet.workers.dev/api/generation', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
+        body: JSON.stringify({ text: cleaned.slice(0, 290), voice: tkVoice }),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as { success?: boolean; data?: string };
+        if (data.success && data.data) {
+          const mp3Buf = Buffer.from(data.data, 'base64');
+          if (mp3Buf.length > 1500) {
+            const dur = estimateMp3DurationSec(mp3Buf, cleaned);
+            const id = mediaCache.putAudio(mp3Buf, 'audio/mpeg');
+            return {
+              audioUrl: `/api/media/audio/${id}.mp3`,
+              pcm: null,
+              sampleRate: 24000,
+              durationSec: dur,
+              wordTimings: computeWordTimings(cleaned, 0.08, Math.max(0.6, dur - 0.12)),
+              audioEnvelope: buildSyntheticEnvelope(36),
+            };
+          }
+        }
+      }
+    } catch {
+      // Fall through to Tier 4
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  // TIER 4: Google Translate Neural TTS (Zero-Key Final Safety Net)
+  {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 9000);
+    try {
+      const q = encodeURIComponent(cleaned.slice(0, 195));
+      const res = await fetch(
+        `https://translate.google.com/translate_tts?ie=UTF-8&q=${q}&tl=en&client=tw-ob`,
+        {
+          headers: { 'User-Agent': 'Mozilla/5.0' },
+          signal: controller.signal,
+        }
+      );
+      if (res.ok) {
+        const mp3Buf = Buffer.from(await res.arrayBuffer());
+        if (mp3Buf.length > 1200) {
+          const dur = estimateMp3DurationSec(mp3Buf, cleaned);
+          const id = mediaCache.putAudio(mp3Buf, 'audio/mpeg');
+          return {
+            audioUrl: `/api/media/audio/${id}.mp3`,
+            pcm: null,
+            sampleRate: 24000,
+            durationSec: dur,
+            wordTimings: computeWordTimings(cleaned, 0.08, Math.max(0.6, dur - 0.12)),
+            audioEnvelope: buildSyntheticEnvelope(36),
+          };
+        }
+      }
+    } catch {
+      // All TTS providers failed
     } finally {
       clearTimeout(timer);
     }
@@ -896,7 +1080,7 @@ export async function enrichStoryboardMedia(
   config: ServerConfig,
   options?: { enableAiVoice?: boolean }
 ): Promise<{ storyboard: KineStoryboard; voiceGenerated: boolean; imagesResolved: number }> {
-  const enableVoice = options?.enableAiVoice !== false && Boolean(config.geminiApiKey);
+  const enableVoice = options?.enableAiVoice !== false;
   // STRICT ZERO-STOCK-IMAGE RULE: Only fetch web photography when the user explicitly selects 'cinematic-explainer'.
   // Default 'three-3d-animation' renders 100% pure real-time 60fps Three.js PBR + UnrealBloom 3D VFX graphics!
   const needsImages = storyboard.templateId === 'cinematic-explainer';
@@ -1006,7 +1190,8 @@ export async function enrichStoryboardMedia(
         const tts = await synthesizeNeuralVoiceover(
           cleanScript,
           storyboard.voiceName || 'Kore',
-          config.geminiApiKey
+          config.geminiApiKey,
+          config.groqApiKey
         );
         if (!tts) return { scene: { ...sc, voiceoverScript: cleanScript }, pcmInfo: null };
         voiceGenerated = true;
@@ -1033,7 +1218,7 @@ export async function enrichStoryboardMedia(
             audioEnvelope: tts.audioEnvelope,
             durationSec: exactDurationSec,
           },
-          pcmInfo: { pcm: tts.pcm, sampleRate: tts.sampleRate },
+          pcmInfo: tts.pcm ? { pcm: tts.pcm, sampleRate: tts.sampleRate } : null,
         };
       })
     );

@@ -63,7 +63,7 @@ export function createMediaRouter(config: ServerConfig): Hono {
   // Stream cached Neural TTS WAV audio with full HTTP 206 Byte-Range support (zero Chrome seek glitches!)
   router.get('/audio/:file', (c) => {
     const file = c.req.param('file');
-    const id = file.replace(/\.wav$/i, '');
+    const id = file.replace(/\.(wav|mp3)$/i, '');
     const entry = mediaCache.get(`audio:${id}`);
     if (!entry) {
       return c.json({ error: 'Audio clip expired or not found' }, 404);
@@ -237,7 +237,8 @@ export function createMediaRouter(config: ServerConfig): Hono {
     const result = await synthesizeNeuralVoiceover(
       parsed.data.text,
       parsed.data.voiceName,
-      config.geminiApiKey
+      config.geminiApiKey,
+      config.groqApiKey
     );
     if (!result) {
       return c.json({ error: 'Neural TTS unavailable right now' }, 503);

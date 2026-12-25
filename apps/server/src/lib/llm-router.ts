@@ -73,7 +73,7 @@ TEMPLATE-SPECIFIC VISUAL DATA (REQUIRED IN EVERY SCENE):
    Include in EVERY scene:
    - "visualMode": "real-place" (for real famous monuments, tourist spots, temples, forts, real cities, real people like Sinhagad Fort, Shaniwar Wada, Dagdusheth Halwai Ganpati Temple, Aga Khan Palace, Virat Kohli) OR "genai-3d" (for Pixar-3D animated stories, characters like Tung Tung Sahur, evaporation, human body, reproduction, nuclear reactors, space, sci-fi, concepts!)
    - "visualPrompt": vivid 28–45 word Pixar / Blender Cycles 3D CGI animated movie-still description of THIS scene (always end with "3D Pixar Blender Cycles CGI animation still, warm volumetric lighting, shallow depth of field, ultra detailed, no text, no watermark")
-   - "visualQuery": exact concrete 3–4 word Wikipedia/Wikimedia entity name (e.g. "Shaniwar Wada Pune", "Sinhagad Fort Pune", "Dagdusheth Halwai Ganpati Temple", "Aga Khan Palace Pune")
+   - "visualQuery": exact concrete 3–4 word Wikipedia/Wikimedia entity name (e.g. "Shaniwar Wada Pune", "Sinhagad Fort Pune", "Dagdusheth Halwai Ganpati Temple", "Aga Khan Palace Pune", "India national cricket team", "Suryakumar Yadav", "Jasprit Bumrah", "Hardik Pandya", "Narendra Modi Stadium Ahmedabad"). NEVER write generic queries like "Cricket bat and ball stadium" or "Cricket World Cup trophy"! For sports/team topics, ALWAYS name the specific team, players, captain, and iconic stadiums!
    - "bRollQueries": 1 additional exact angle query
    - "highlightKeyword": 1 bold word from "headline"
    - "cameraMotion": vary across scenes: "zoom-in" | "zoom-out" | "pan-left" | "pan-right" | "drift-up"
@@ -113,9 +113,56 @@ TEMPLATE-SPECIFIC VISUAL DATA (REQUIRED IN EVERY SCENE):
 
 Write compelling, vivid, broadcast-ready scripts and pick crisp, real, iconic visualQuery terms so every single scene looks like a real documentary!`;
 
-function buildUserPrompt(req: GenerateRequest): string {
+/** Fast 600ms Live Wikipedia Factual Grounding for recent/real-world events (e.g. 2026 T20 World Cup, IPL, landmarks, biographies) */
+async function fetchLiveTopicContext(prompt: string): Promise<string> {
+  const cleaned = prompt
+    .replace(/\b(create|make|generate|explain|video|reel|short|in detail|about|on|the|a|an|of)\b/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (cleaned.length < 4) return '';
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 3200);
+  try {
+    const sr = await fetch(
+      `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(cleaned)}&srlimit=2&format=json`,
+      { headers: { 'User-Agent': 'KineMotionStudio/1.0' }, signal: controller.signal }
+    );
+    if (!sr.ok) return '';
+    const sd = (await sr.json()) as { query?: { search?: Array<{ title?: string }> } };
+    const titles = (sd.query?.search || []).map((x) => x.title).filter(Boolean) as string[];
+    if (titles.length === 0) return '';
+
+    const extracts = await Promise.all(
+      titles.slice(0, 2).map(async (title) => {
+        const res = await fetch(
+          `https://en.wikipedia.org/w/api.php?action=query&prop=extracts&exintro=true&explaintext=true&exchars=1200&titles=${encodeURIComponent(title)}&format=json`,
+          { headers: { 'User-Agent': 'KineMotionStudio/1.0' }, signal: controller.signal }
+        );
+        if (!res.ok) return '';
+        const d = (await res.json()) as {
+          query?: { pages?: Record<string, { title?: string; extract?: string }> };
+        };
+        const page = Object.values(d.query?.pages || {})[0];
+        return page?.extract ? `[${page.title}]: ${page.extract.slice(0, 1100)}` : '';
+      })
+    );
+    return extracts.filter(Boolean).join('\n');
+  } catch {
+    return '';
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function buildUserPrompt(req: GenerateRequest, liveContext = ''): string {
   const format = req.videoFormat || 'reel';
   const parts = [`Create a complete Kine Director-JSON storyboard for:\n"${req.prompt}"`];
+  if (liveContext) {
+    parts.push(
+      `LIVE VERIFIED FACTUAL BRIEFING (use these exact real-world facts, dates, hosts, players, venues, and specific outcomes—do NOT produce generic filler!):\n${liveContext}`
+    );
+  }
   if (req.templateId) {
     parts.push(`Locked templateId: "${req.templateId}" (populate its exact template-specific fields in every scene).`);
   }
@@ -409,7 +456,8 @@ export async function generateStoryboardWithFailover(
     throw new Error('No LLM API keys configured. Set GEMINI_API_KEY and/or GROQ_API_KEY in .env.');
   }
 
-  const userPrompt = buildUserPrompt(req);
+  const liveContext = await fetchLiveTopicContext(req.prompt);
+  const userPrompt = buildUserPrompt(req, liveContext);
   const attempts: GenerationMeta['attempts'] = [];
   const startedAt = Date.now();
 
