@@ -29,7 +29,7 @@ import { ExportModal } from '../components/ExportModal';
 import { StudioInspector } from '../components/StudioInspector';
 import { useStudio } from '../context/StudioContext';
 import { generateStoryboardApi } from '../lib/api';
-import { usePreloadedAudioUrl } from '../lib/audio-preload';
+import { useStitchedMasterAudio } from '../lib/audio-preload';
 import { usePageMeta } from '../lib/seo';
 import { KineComposition } from '../remotion/KineComposition';
 
@@ -61,8 +61,16 @@ export const StudioPage: React.FC = () => {
   const [copiedJson, setCopiedJson] = useState(false);
 
   const playerRef = useRef<PlayerRef | null>(null);
-  const { blobUrl: preloadedMasterAudio, loading: loadingAudio } = usePreloadedAudioUrl(
-    storyboard.masterAudioUrl
+  const { blobUrl: preloadedMasterAudio, loading: loadingAudio } = useStitchedMasterAudio(
+    storyboard,
+    (exactDurations) => {
+      setStoryboard((prev) => ({
+        ...prev,
+        scenes: prev.scenes.map((sc) =>
+          exactDurations[sc.id] ? { ...sc, durationSec: exactDurations[sc.id] } : sc
+        ),
+      }));
+    }
   );
 
   // Start cleanly at frame 0 the instant the stitched master WAV finishes preloading into local RAM

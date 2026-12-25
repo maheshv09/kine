@@ -74,7 +74,7 @@ function isGoodImageUrl(url: string, title = '', targetContext = ''): boolean {
     lower.includes('coat_of_arms') ||
     lower.includes('locator_map') ||
     lower.includes('location_map') ||
-    /(?:^|[_\-\s/])(map|maps|district|districts|taluk|census|soil|soils|topographic|administrative|political|relief|atlas|diagram|chart|graph|infographic|schematic|blueprint|timeline)(?:[_\-\s.]|$)/i.test(
+    /(?:^|[_\-\s/])(map|maps|district|districts|taluk|census|soil|soils|topographic|administrative|political|relief|atlas|diagram|chart|graph|infographic|schematic|blueprint|timeline|manuscript|birch|parchment|folio|inscription|codex|scroll|papyrus|page_of|book_page)(?:[_\-\s.]|$)/i.test(
       lower
     ) ||
     lower.includes('icon') ||
@@ -98,6 +98,9 @@ function isGoodImageUrl(url: string, title = '', targetContext = ''): boolean {
     titleLower.includes('map of') ||
     titleLower.includes('district') ||
     titleLower.includes('diagram') ||
+    titleLower.includes('manuscript') ||
+    titleLower.includes('birch bark') ||
+    titleLower.includes('parchment') ||
     titleLower.includes('chart') ||
     titleLower.includes('grid') ||
     titleLower.includes('poster')

@@ -55,12 +55,12 @@ EACH SCENE MUST INCLUDE:
 - "badge": short concrete uppercase chapter eyebrow naming the ACTUAL subject (e.g. "01 · SHANIWAR WADA", "02 · SINHAGAD FORT", "03 · DAGDUSHETH TEMPLE", "01 · SOLAR HEATING")
 - "headline": sharp cinematic headline (3–7 words max)
 - "subheadline": crisp 1-sentence insight (max 110 chars)
-- "voiceoverScript": PURE spoken narration sentences ONLY (12–18 words max). NEVER include stage directions, NEVER write "Narrator:" or "Read aloud:", NEVER wrap in quotes!
-- "accentMetric": bold concrete stat or year (e.g. "1732 AD", "1,312 m", "86B Neurons")
+- "voiceoverScript": PURE spoken narration sentences ONLY (13–20 words). NEVER include stage directions, NEVER write "Narrator:" or "Read aloud:", NEVER wrap in quotes! If the scene headline features a Bhagavad Gita shloka or famous quote (e.g. "Karmanye Vadhikaraste"), ALWAYS include that exact shloka/quote naturally at the start of "voiceoverScript" followed by its crisp modern meaning so the narrator actually reads it aloud!
+- "accentMetric": bold concrete stat or year (e.g. "CH 2 · V 47", "1732 AD", "1,312 m", "86B Neurons")
 - "accentMetricLabel": short uppercase label
 - "visualMode": "real-place" | "genai-3d"
 - "visualPrompt": CRITICAL! Write a richly detailed 28–45 word Pixar / Blender Cycles 3D CGI movie-still description of THIS scene's exact subject, environment, lighting, and character expression (always end with "3D Pixar Blender Cycles CGI animation still, warm volumetric lighting, shallow depth of field, ultra detailed, no text, no watermark").
-- "visualQuery": concrete 3–4 word exact Wikipedia/Wikimedia subject name (e.g. "Sinhagad Fort Pune", "Dagdusheth Halwai Ganpati Temple", "Shaniwar Wada Pune", "Aga Khan Palace Pune", "Ocean surface sunlight", "Human heart anatomy"). NEVER use vague titles!
+- "visualQuery": concrete 3–4 word scenic/iconic Wikipedia/Wikimedia photography query. For real landmarks/people use exact names ("Shaniwar Wada Pune", "Sinhagad Fort Pune", "Dagdusheth Halwai Ganpati Temple"). For philosophical, corporate burnout, Bhagavad Gita, or mindset reels, NEVER write "Bhagavad Gita" or "ancient manuscript" (which pulls torn old paper!)—instead write evocative cinematic scenes like "Golden sunrise Himalayas mountains", "Varanasi ghats sunrise golden light", "Software developer laptop office night", "Modern city skyline sunset", "Calm mountain lake reflection"!
 - "bRollQueries": 1 additional exact Wikimedia query for a second angle.
 - "highlightKeyword": 1 bold keyword from "headline"
 - "cameraMotion": vary across scenes: "zoom-in" | "zoom-out" | "pan-left" | "pan-right" | "drift-up"
