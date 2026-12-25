@@ -14,7 +14,7 @@ export interface ResolvedImage {
 const USER_AGENT = 'KineMotionStudio/1.0 (https://kine-studio.onrender.com)';
 
 const PLACE_OR_LANDMARK_QUERY_RE =
-  /\b(tourist|places?|palace|fort|fortress|castle|temple|mandir|mosque|masjid|church|cathedral|caves?|park|gardens?|lake|dam|hills?|mountains?|peaks?|valley|beach|island|city|town|monument|heritage|architecture|museum|bridge|tower|waterfalls?|falls|river|forest|sanctuary|ghats?|wada|mahal|memorial|tomb|stupa|ruins|market|street|plaza|square)\b/i;
+  /\b(tourist|places?|palace|fort|fortress|castle|temple|mandir|mosque|masjid|church|cathedral|caves?|park|gardens?|lake|dam|hills?|mountains?|peaks?|valley|beach|island|city|town|monument|heritage|architecture|museum|bridge|tower|waterfalls?|falls|river|forest|sanctuary|ghats?|wada|mahal|memorial|tomb|stupa|ruins|market|street|plaza|square|stadium|arena|ground|venue|oval)\b/i;
 
 const HUMAN_BIO_DESCRIPTION_RE =
   /\b(born \d{4}|politician|actor|actress|singer|musician|imam|prince|princess|spiritual leader|businessman|entrepreneur|cricketer|footballer|athlete|player|writer|author|poet|philosopher|monarch|emperor|king of|queen of|president of|prime minister|director|comedian|youtuber|model|journalist|scientist|general|soldier)\b/i;
