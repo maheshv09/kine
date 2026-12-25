@@ -49,7 +49,9 @@ function isGoodImageUrl(url: string, title = ''): boolean {
     lower.includes('coat_of_arms') ||
     lower.includes('locator_map') ||
     lower.includes('location_map') ||
-    lower.includes('_map.') ||
+    /(?:^|[_\-\s/])(map|maps|district|districts|taluk|census|soil|soils|topographic|administrative|political|relief|atlas|diagram|chart|graph|infographic|schematic|blueprint|timeline)(?:[_\-\s.]|$)/i.test(
+      lower
+    ) ||
     lower.includes('icon') ||
     lower.includes('logo') ||
     lower.includes('plaque') ||
@@ -67,6 +69,9 @@ function isGoodImageUrl(url: string, title = ''): boolean {
     titleLower.includes('stone ocean') ||
     titleLower.includes('collage') ||
     titleLower.includes('map of') ||
+    titleLower.includes('district') ||
+    titleLower.includes('diagram') ||
+    titleLower.includes('chart') ||
     titleLower.includes('grid') ||
     titleLower.includes('poster')
   ) {
