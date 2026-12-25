@@ -69,52 +69,19 @@ EACH SCENE MUST INCLUDE:
 
 TEMPLATE-SPECIFIC VISUAL DATA (REQUIRED IN EVERY SCENE):
 
-0A. If templateId === "three-3d-animation" (DEFAULT FLAGSHIP 3D PBR + UNREALBLOOM VFX COMPOSER):
-   Decide per scene between TWO sub-modes:
-   - MODE 1 (FOR ALL SCIENCE, PHYSICS, EVAPORATION, WEATHER, BIOLOGY, REPRODUCTION, HUMAN BODY, CHEMISTRY, SPACE, NATURE, ENERGY & CONCEPTUAL TOPICS):
-     Populate "vfxStage" in EVERY scene with a UNIQUE, NON-REPEATING 3D PBR scene composition:
-     "vfxStage": {
-       "environment": "ocean-water" | "alpine-terrain" | "bio-microscopic" | "cosmos-nebula" | "dark-studio-grid" | "golden-courtyard",
-       "vfx": "rising-vapor" | "solar-rays" | "rain-storm" | "snow-blizzard" | "flowing-stream" | "neural-sparks" | "shockwave-rings" | "none",
-       "vfxSecondary": optional second emitter (e.g. "solar-rays" + "rising-vapor" together for Evaporation!),
-       "cameraMotion3D": "orbit-smooth" | "dolly-macro" | "crane-epic",
-       "accentColor": "#38BDF8" (distinct luminous hex per scene),
-       "bloomStrength": 0.48,
-       "actors": [
-         // Place 1 to 3 distinct 3D PBR actors in 3D space (x: -2.2..2.2, y: 0.8..2.8, z: -1.4..-3.4) with short uppercase 3D HUD "label":
-         {
-           "id": "a1",
-           "kind": CHOOSE STRICTLY FROM:
-             * Weather/Earth/Nature: "sun-star" | "volumetric-cloud" | "earth-planet" | "volcano-cone" | "plant-leaf-cell" | "mountain-peak"
-             * Chemistry/Physics/Machines: "h2o-molecule" | "molecule-cluster" | "atom-bohr" | "reactor-core" | "turbine-rotor" | "black-hole" | "crystal-lattice" | "energy-torus"
-             * Biology/Reproduction/Anatomy: "organic-cell" | "cell-mitosis" | "micro-swimmers" | "dna-helix" | "brain-3d" | "heart-lungs-3d" | "skeleton-3d" | "stomach-digestive-3d" | "red-blood-cells" | "human-holo-body"
-             * Architecture/Data: "fort-gateway" | "palace-domes" | "temple-tower" | "holo-data-pillars",
-           "label": "2-3 WORD UPPERCASE 3D PIN LABEL",
-           "position": [0, 1.4, -1.85],
-           "scale": 1.15,
-           "color": optional hex,
-           "anim": "float" | "spin" | "pulse-beat" | "orbit" | "rise" | "slide-y"
-         }
-       ]
-     }
-     CRITICAL TOPIC MAPPING EXAMPLES FOR "vfxStage":
-     - Evaporation: Scene 1 -> environment "ocean-water", actors ["sun-star" at [1.7, 2.7, -3.2], "h2o-molecule" at [-0.6, 1.0, -1.7]], vfx "rising-vapor", vfxSecondary "solar-rays". Scene 2 -> environment "ocean-water", actors ["molecule-cluster" anim "rise"], vfx "rising-vapor". Scene 3 -> environment "alpine-terrain", actors ["volumetric-cloud", "volumetric-cloud"], vfx "rain-storm"!
-     - Human Reproduction: Scene 1 -> environment "bio-microscopic", actors ["organic-cell", "micro-swimmers"], vfx "neural-sparks". Scene 2 -> environment "bio-microscopic", actors ["cell-mitosis" (dividing 1->2->4->8 blastomeres!)], vfx "neural-sparks". Scene 3 -> environment "bio-microscopic", actors ["dna-helix", "heart-lungs-3d"], vfx "flowing-stream"!
-     - Human Body Parts: Use distinct organs per chapter ("human-holo-body", "brain-3d", "heart-lungs-3d", "skeleton-3d", "stomach-digestive-3d", "red-blood-cells", "dna-helix") — NEVER repeat an actor across chapters!
+0A. If templateId === "cinematic-explainer" (DEFAULT FLAGSHIP HYBRID PIXAR-3D CGI + REAL-WORLD PLACES + WEBGL 2.5D PARALLAX):
+   Include in EVERY scene:
+   - "visualMode": "real-place" (for real famous monuments, tourist spots, temples, forts, real cities, real people like Sinhagad Fort, Shaniwar Wada, Dagdusheth Halwai Ganpati Temple, Aga Khan Palace, Virat Kohli) OR "genai-3d" (for Pixar-3D animated stories, characters like Tung Tung Sahur, evaporation, human body, reproduction, nuclear reactors, space, sci-fi, concepts!)
+   - "visualPrompt": vivid 28–45 word Pixar / Blender Cycles 3D CGI animated movie-still description of THIS scene (always end with "3D Pixar Blender Cycles CGI animation still, warm volumetric lighting, shallow depth of field, ultra detailed, no text, no watermark")
+   - "visualQuery": exact concrete 3–4 word Wikipedia/Wikimedia entity name (e.g. "Shaniwar Wada Pune", "Sinhagad Fort Pune", "Dagdusheth Halwai Ganpati Temple", "Aga Khan Palace Pune")
+   - "bRollQueries": 1 additional exact angle query
+   - "highlightKeyword": 1 bold word from "headline"
+   - "cameraMotion": vary across scenes: "zoom-in" | "zoom-out" | "pan-left" | "pan-right" | "drift-up"
+   - "atmosphere": "sunbeams" | "bokeh" | "embers" | "rain" | "snow" | "none"
+   - "moodColor": distinct luminous hex per scene
 
-   - MODE 2 (ONLY FOR EVERYDAY HUMAN STREET SKITS, CODING AT A DESK, TOURIST MONUMENT TOURS & CRICKET):
-     Omit "vfxStage" and populate "threeStage":
-     {
-       "preset": "city-sidewalk" | "cozy-desk-room" | "heritage-fort-palace" | "cricket-stadium",
-       "landmarkKind": "fort-gate" | "mountain-fort" | "palace-arches" | "temple-gopuram" | "iron-tower",
-       "timeOfDay": "daylight" | "golden-hour" | "warm-indoor",
-       "cameraShot": "over-shoulder" | "side-profile-close" | "wide-establishing" | "hero-orbit",
-       "weather": "clear" | "sunbeams" | "rain" | "snow",
-       "characters": [ { "id": "c1", "action": "walk"|"wave"|"type-at-desk"|"point-at-landmark"|"explain-gesture"|"bat-swing", "expression": "happy"|"awkward"|"focused"|"curious", "shirtColor": "#F8FAFC", "pantsColor": "#3B5998" } ]
-     }
-
-0B. If templateId === "cinematic-explainer" (OPTIONAL ARCHIVAL PHOTO MODE):
-   - "visualQuery", "bRollQueries", "highlightKeyword", "cameraMotion", "atmosphere", "moodColor"
+0B. If templateId === "three-3d-animation" (ONLY WHEN EXPLICITLY LOCKED BY USER):
+   Populate "vfxStage": { "environment": "ocean-water"|"alpine-terrain"|"bio-microscopic"|"cosmos-nebula"|"dark-studio-grid"|"golden-courtyard", "vfx": "rising-vapor"|"solar-rays"|"rain-storm"|"snow-blizzard"|"flowing-stream"|"neural-sparks"|"shockwave-rings"|"none", "actors": [ { "id": "a1", "kind": "sun-star"|"volumetric-cloud"|"h2o-molecule"|"molecule-cluster"|"atom-bohr"|"organic-cell"|"cell-mitosis"|"micro-swimmers"|"dna-helix"|"brain-3d"|"heart-lungs-3d"|"skeleton-3d"|"stomach-digestive-3d"|"red-blood-cells"|"human-holo-body"|"reactor-core"|"turbine-rotor"|"black-hole", "label": "SHORT PIN", "position": [0, 1.4, -1.85], "scale": 1.15 } ] }
 
 1. If templateId === "system-explainer":
    - "nodes": 3 to 4 objects: { "id": "n1", "label": "Short Name", "sublabel": "Tech Detail", "kind": "client"|"gateway"|"service"|"db"|"queue"|"cache", "metric": "optional", "highlight": boolean }
