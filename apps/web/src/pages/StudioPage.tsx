@@ -30,6 +30,7 @@ import { StudioInspector } from '../components/StudioInspector';
 import { useStudio } from '../context/StudioContext';
 import { generateStoryboardApi } from '../lib/api';
 import { useStitchedMasterAudio } from '../lib/audio-preload';
+import { isKokoroEligible, narrateWithKokoro } from '../lib/kokoro-narrator';
 import { usePageMeta } from '../lib/seo';
 import { KineComposition } from '../remotion/KineComposition';
 
@@ -72,6 +73,28 @@ export const StudioPage: React.FC = () => {
       }));
     }
   );
+
+  // Upgrade narration to the human-grade in-browser Kokoro neural voice (free, ₹0 server cost)
+  const narratedIds = useRef<Set<string>>(new Set());
+  const [voiceUpgrade, setVoiceUpgrade] = useState<string | null>(null);
+  useEffect(() => {
+    if (generating || voiceoverUrl) return;
+    if (narratedIds.current.has(storyboard.id) || !isKokoroEligible(storyboard)) return;
+    narratedIds.current.add(storyboard.id);
+    const ac = new AbortController();
+    const sid = storyboard.id;
+    setVoiceUpgrade('Loading studio voice…');
+    void narrateWithKokoro(
+      storyboard,
+      (d, t) => setVoiceUpgrade(`Studio voice ${d}/${t}`),
+      ac.signal
+    ).then((next) => {
+      setVoiceUpgrade(null);
+      if (next) setStoryboard((prev) => (prev.id === sid ? { ...prev, masterAudioUrl: undefined, scenes: next.scenes } : prev));
+    });
+    return () => ac.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [storyboard.id, generating, voiceoverUrl]);
 
   // Start cleanly at frame 0 the instant the stitched master WAV finishes preloading into local RAM
   useEffect(() => {
@@ -406,6 +429,7 @@ export const StudioPage: React.FC = () => {
               </div>
               <span className="font-mono-code text-[11px] text-[#635F59]">
                 Scene {activeSceneIndex + 1} of {storyboard.scenes.length}
+                {voiceUpgrade ? ` · 🎙 ${voiceUpgrade}` : ''}
               </span>
             </div>
 

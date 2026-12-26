@@ -14,6 +14,7 @@
     "@remotion/web-renderer": "4.0.551",
     "@types/three": "^0.188.0",
     "framer-motion": "^12.4.10",
+    "kokoro-js": "^1.2.1",
     "lucide-react": "^0.479.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
